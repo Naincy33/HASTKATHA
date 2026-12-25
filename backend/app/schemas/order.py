@@ -1,4 +1,5 @@
 from typing import Literal
+from datetime import datetime
 from pydantic import BaseModel, Field, ConfigDict, EmailStr
 
 
@@ -26,6 +27,7 @@ class OrderItemResponse(BaseModel):
     product_id: int
     quantity: int
     price: float
+    product_name: str
 
 
 class OrderResponse(BaseModel):
@@ -35,6 +37,7 @@ class OrderResponse(BaseModel):
     user_id: int
     total_amount: float
     status: str
+    created_at: datetime
     shipping_name: str | None = None
     shipping_email: str | None = None
     shipping_phone: str | None = None
