@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 
 from dotenv import load_dotenv
-from groq import Groq
 
 
 # ============================================================
@@ -17,17 +16,12 @@ load_dotenv(PROJECT_ROOT / ".env")
 load_dotenv(PROJECT_ROOT / "backend" / ".env")
 
 
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-
-if not GROQ_API_KEY:
-    raise RuntimeError(
-        "GROQ_API_KEY is not configured."
-    )
-
-
-client = Groq(
-    api_key=GROQ_API_KEY
-)
+def _get_client():
+    api_key = os.getenv("GROQ_API_KEY")
+    if not api_key:
+        raise RuntimeError("GROQ_API_KEY is not configured on the backend.")
+    from groq import Groq
+    return Groq(api_key=api_key)
 
 
 # Current Groq multimodal model
@@ -112,7 +106,7 @@ for reliable identification
 
     try:
 
-        response = client.chat.completions.create(
+        response = _get_client().chat.completions.create(
             model=MODEL,
 
             messages=[
