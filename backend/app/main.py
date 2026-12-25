@@ -20,9 +20,13 @@ from app.routers import upload
 from app.routers import ai_listing
 
 from fastapi.staticfiles import StaticFiles
+from pathlib import Path
 # Create database tables
 
 Base.metadata.create_all(bind=engine)
+
+UPLOADS_DIR = Path(__file__).resolve().parent.parent / "uploads"
+UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 
 
 app = FastAPI(
@@ -33,7 +37,7 @@ app = FastAPI(
 
 app.mount(
     "/uploads",
-    StaticFiles(directory="uploads"),
+    StaticFiles(directory=str(UPLOADS_DIR)),
     name="uploads",
 )
 app.add_middleware(
