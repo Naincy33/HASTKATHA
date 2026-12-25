@@ -12,12 +12,14 @@ import {
 } from "lucide-react";
 //import { api, Craft } from "@/lib/api";
 import { API_URL, api, Craft, Product, ProductImage } from "@/lib/api";
+import { addToCart } from "@/lib/cart";
 
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [crafts, setCrafts] = useState<Craft[]>([]);
   const [productImages, setProductImages] = useState<Record<number, string>>({});
+  const [addedProductId, setAddedProductId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [selectedCraft, setSelectedCraft] = useState("");
   const [loading, setLoading] = useState(true);
@@ -40,25 +42,7 @@ export default function ProductsPage() {
       setProducts(productData);
       setCrafts(craftData);
 
-      // Load thumbnails separately: products remain visible if an image is missing.
-      const imageResults = await Promise.allSettled(
-        productData.slice(0, 18).map(async (product) => ({
-          productId: product.id,
-          images: await api.getProductImages(product.id),
-        }))
-      );
-      const imageMap: Record<number, string> = {};
-      for (const result of imageResults) {
-        if (result.status !== "fulfilled") continue;
-        const images: ProductImage[] = result.value.images;
-        const image = images.find((item) => item.is_primary) || images[0];
-        if (image?.image_url) {
-          imageMap[result.value.productId] = image.image_url.startsWith("http")
-            ? image.image_url
-            : API_URL + (image.image_url.startsWith("/") ? "" : "/") + image.image_url;
-        }
-      }
-      setProductImages(imageMap);
+      await loadProductImages(productData);
     } catch (err) {
       setError(
         err instanceof Error
@@ -68,6 +52,27 @@ export default function ProductsPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  async function loadProductImages(items: Product[]) {
+    const imageResults = await Promise.allSettled(
+      items.slice(0, 18).map(async (product) => ({
+        productId: product.id,
+        images: await api.getProductImages(product.id),
+      }))
+    );
+    const imageMap: Record<number, string> = {};
+    for (const result of imageResults) {
+      if (result.status !== "fulfilled") continue;
+      const images: ProductImage[] = result.value.images;
+      const image = images.find((item) => item.is_primary) || images[0];
+      if (image?.image_url) {
+        imageMap[result.value.productId] = image.image_url.startsWith("http")
+          ? image.image_url
+          : API_URL + (image.image_url.startsWith("/") ? "" : "/") + image.image_url;
+      }
+    }
+    setProductImages(imageMap);
   }
 
   async function handleSearch() {
@@ -83,6 +88,7 @@ export default function ProductsPage() {
       });
 
       setProducts(data);
+      await loadProductImages(data);
     } catch (err) {
       setError(
         err instanceof Error
@@ -240,67 +246,60 @@ export default function ProductsPage() {
             products.length > 0 && (
               <div className="product-grid">
                 {products.map((product) => (
-                  <Link
+                  <article
                     key={product.id}
-                    href={`/products/${product.id}`}
                     className="market-product-card"
                   >
-                    <div className="product-placeholder">
-                      {productImages[product.id] ? (
-                        <img className="market-product-image" src={productImages[product.id]} alt={product.name} loading="lazy" />
-                      ) : (
-                        <>
-                          <ShoppingBag size={34} />
-                          <span>HASTKATHA</span>
-                        </>
-                      )}
-                    </div>
-
-                    <div className="product-card-body">
-                      <div className="product-card-top">
-                        <span className="pill">
-                          {getCraftName(
-                            product.craft_id
-                          )}
-                        </span>
-
-                        {product.stock > 0 && (
-                          <span className="stock-dot">
-                            Available
-                          </span>
+                    <Link href={"/products/" + product.id} className="market-product-link">
+                      <div className="product-placeholder">
+                        {productImages[product.id] ? (
+                          <img className="market-product-image" src={productImages[product.id]} alt={product.name} loading="lazy" />
+                        ) : (
+                          <>
+                            <ShoppingBag size={34} />
+                            <span>HASTKATHA</span>
+                          </>
                         )}
                       </div>
 
-                      <h3>
-                        {product.name}
-                      </h3>
+                      <div className="product-card-body">
+                        <div className="product-card-top">
+                          <span className="pill">{getCraftName(product.craft_id)}</span>
+                          <span className={product.stock > 0 ? "stock-dot" : "stock-dot sold-out"}>
+                            {product.stock > 0 ? "Available" : "Sold out"}
+                          </span>
+                        </div>
 
-                      <p>
-                        {product.description ||
-                          "A handcrafted product created by an Indian artisan."}
-                      </p>
+                        <h3>{product.name}</h3>
+                        <p>{product.description || "A handcrafted product created by an Indian artisan."}</p>
 
-                      <div className="product-location">
-                        <MapPin size={14} />
+                        <div className="product-location">
+                          <MapPin size={14} />
+                          Indian artisan
+                        </div>
 
-                        Indian artisan
+                        <div className="product-card-bottom">
+                          <strong>₹{product.price.toLocaleString("en-IN")}</strong>
+                          <span>View product <ArrowRight size={16} /></span>
+                        </div>
                       </div>
+                    </Link>
 
-                      <div className="product-card-bottom">
-                        <strong>
-                          ₹
-                          {product.price.toLocaleString(
-                            "en-IN"
-                          )}
-                        </strong>
-
-                        <span>
-                          View product
-                          <ArrowRight size={16} />
-                        </span>
-                      </div>
+                    <div className="product-card-actions">
+                      <button
+                        type="button"
+                        className="market-add-button"
+                        disabled={product.stock <= 0}
+                        onClick={() => {
+                          addToCart(product);
+                          setAddedProductId(product.id);
+                        }}
+                      >
+                        <ShoppingBag size={16} />
+                        {addedProductId === product.id ? "Added to cart" : "Add to cart"}
+                      </button>
                     </div>
-                  </Link>
+                  </article>
                 ))}
               </div>
             )}
