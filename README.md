@@ -630,3 +630,49 @@ Also set `NEXT_PUBLIC_API_URL` in the frontend deployment to the deployed FastAP
 - Online payment collection and payment-provider verification are not implemented; selecting online payment does not charge a customer.
 - Shipping charges are not calculated. The displayed amount is the product subtotal.
 - Orders are recorded and stock is reduced when an order is placed. Add a production delivery/cancellation workflow before using this with real customers.
+
+---
+
+## Free-tier deployment
+
+The repository includes a Render Blueprint at `render.yaml` for the FastAPI backend.
+
+### Services
+
+| Part | Provider | Configuration |
+|---|---|---|
+| Frontend | Vercel | Root directory: `frontend`; Framework: Next.js |
+| Backend | Render | Root directory: `backend`; Python 3.12.10; free web service |
+| PostgreSQL | Neon | Free project; use its pooled or direct connection string with SSL |
+
+### Deploy the database first
+
+1. Create a Neon project named `hastkatha` using the Free plan.
+2. Create/use the default PostgreSQL database and copy its connection string from the Connect panel.
+3. Keep the connection string private. Add it to Render as `DATABASE_URL`; do not commit it to GitHub.
+4. The backend creates missing tables at startup and imports the ODOP craft catalogue from `ml/datasets/processed/odop_handicrafts.csv` when the catalogue is empty. The seed is idempotent and does not overwrite existing craft rows.
+
+### Deploy the frontend
+
+1. Import `Naincy33/HASTKATHA` into Vercel.
+2. Set the project Root Directory to `frontend` and keep the Next.js preset/build defaults.
+3. After the backend is live, add `NEXT_PUBLIC_API_URL=https://YOUR-RENDER-API.onrender.com` to Vercel Production environment variables and redeploy.
+
+### Deploy the backend
+
+1. Open the Render Blueprint for this repository and review the proposed `hastkatha-api` free service in Singapore.
+2. Supply the following variables when applying the Blueprint:
+   - `DATABASE_URL`: Neon connection string.
+   - `GROQ_API_KEY`: copy from your private local environment file into Render's secret field. Never commit or share this value.
+   - `FRONTEND_ORIGINS`: the exact Vercel origin, for example `https://your-project.vercel.app`.
+3. Render generates `JWT_SECRET_KEY` automatically.
+4. Check `https://YOUR-RENDER-API.onrender.com/health` after the deployment is live.
+
+### Free-tier limitations
+
+- Render free web services sleep after 15 minutes without inbound traffic and may take about a minute to wake.
+- Render free web service filesystems are ephemeral. Uploaded product images stored locally can disappear after restart/redeploy; use durable object storage before treating uploads as production data.
+- The RAG endpoint loads Sentence Transformers/Chroma on first use. The free API has 512 MB RAM, so this AI route may need a larger plan or a separately hosted embedding service if it exceeds available memory.
+- Neon Free currently includes 1 GB storage per project, 100 compute-hours per month and 5 GB monthly public egress. Compute suspends after 5 minutes idle.
+- These free plans are suitable for a demo/prototype, not a guaranteed always-on production marketplace.
+
