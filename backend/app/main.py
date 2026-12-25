@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import Base, engine
 from app.config import settings
+from app.services.seed_crafts import seed_crafts
 
 # Import models so SQLAlchemy knows about all tables, including checkout records.
 from app.models import User, Artisan, Craft, Product, ProductImage, Order, OrderItem
@@ -24,6 +25,7 @@ from pathlib import Path
 # Create database tables
 
 Base.metadata.create_all(bind=engine)
+seed_crafts()
 
 UPLOADS_DIR = Path(__file__).resolve().parent.parent / "uploads"
 UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
