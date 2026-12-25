@@ -1,4 +1,5 @@
-from sqlalchemy import Column, Integer, Float, String, ForeignKey, Text
+from sqlalchemy import Column, Integer, Float, String, ForeignKey, Text, DateTime
+from sqlalchemy.sql import func
 from app.database import Base
 
 
@@ -19,3 +20,5 @@ class Order(Base):
     shipping_state = Column(String(100), nullable=True)
     shipping_pincode = Column(String(6), nullable=True)
     payment_method = Column(String(30), default="cod", nullable=True)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
