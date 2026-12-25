@@ -35,7 +35,8 @@ export default function OrdersPage() {
       ) : (
         <section className="orders-list">{orders.map((order) => (
           <article className="order-card" key={order.id}>
-            <div className="order-card-top"><div><span className="cart-overline">HASTKATHA ORDER</span><h2>Order #{order.id}</h2><p>{order.shipping_city ? order.shipping_city + ", " + (order.shipping_state || "") : "Handcrafted items from our marketplace"}</p></div><span className={"order-status status-" + order.status.toLowerCase()}>{order.status}</span></div>
+            <div className="order-card-top"><div><span className="cart-overline">HASTKATHA ORDER</span><h2>Order #{order.id}</h2><p>{order.created_at ? new Date(order.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "Order date unavailable"} · {order.shipping_city ? order.shipping_city + ", " + (order.shipping_state || "") : "Delivery details saved"}</p></div><span className={"order-status status-" + order.status.toLowerCase()}>{order.status}</span></div>
+            <div className="order-items-list">{order.items?.map((item) => <div className="order-item-row" key={item.id}><span>{item.product_name} <small>× {item.quantity}</small></span><strong>₹{(item.price * item.quantity).toLocaleString("en-IN")}</strong></div>)}</div>
             <div className="order-card-bottom"><div><span>Order total</span><strong>₹{order.total_amount.toLocaleString("en-IN")}</strong></div><div><span>Items</span><strong>{order.items?.reduce((sum, item) => sum + item.quantity, 0) ?? "—"}</strong></div><div><span>Payment</span><strong>{order.payment_method === "cod" ? "Cash on Delivery" : order.payment_method || "Not specified"}</strong></div><Link href="/products">Shop again <ArrowRight size={16} /></Link></div>
           </article>
         ))}</section>
