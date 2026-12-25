@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, require_customer
 from app.models.order import Order
 from app.models.order_item import OrderItem
 from app.models.product import Product
@@ -37,7 +37,7 @@ def _order_payload(order: Order, db: Session) -> dict:
 def create_order(
     order_data: OrderCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_customer),
 ):
     # Aggregate duplicate product rows before inventory validation.
     quantities: dict[int, int] = defaultdict(int)
@@ -99,7 +99,7 @@ def create_order(
 @router.get("/", response_model=list[OrderResponse])
 def get_my_orders(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_customer),
 ):
     orders = (
         db.query(Order)
