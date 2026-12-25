@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.dependencies import get_current_user, require_customer
+from app.dependencies import require_customer
 from app.models.order import Order
 from app.models.order_item import OrderItem
 from app.models.product import Product
