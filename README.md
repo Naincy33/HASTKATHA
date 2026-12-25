@@ -570,49 +570,59 @@ Phase 2 introduces a customer journey across registration, sign-in, product disc
 
 | Route | Purpose |
 |---|---|
-| \`/register\` | Create a customer account with email and password |
-| \`/login\` | Sign in using email/password; Google Identity Services is available after OAuth configuration |
-| \`/products\` | Browse artisan products and available product photos |
-| \`/products/[id]\` | Read product details and add it to the cart |
-| \`/cart\` | Edit quantities, remove items and view the subtotal |
-| \`/checkout\` | Enter delivery details and place a Cash on Delivery order |
-| \`/orders\` | View the signed-in customer's order history and status |
+| `/register` | Create a customer account with email and password |
+| `/login` | Sign in using email/password; Google Identity Services is available after OAuth configuration |
+| `/products` | Browse artisan products and available product photos |
+| `/products/[id]` | Read product details and add it to the cart |
+| `/cart` | Edit quantities, remove items and view the subtotal |
+| `/checkout` | Enter delivery details and place a Cash on Delivery order |
+| `/orders` | View the signed-in customer's order history and status |
 
 The cart is stored in the current browser's local storage. Orders are stored in PostgreSQL and the backend validates product availability and inventory when placing an order.
 
 ### Database migration
 
-The checkout flow adds delivery and payment-method fields to the existing \`orders\` table. Start the backend at least once so the table exists, then run the migration against the same PostgreSQL database configured in \`backend/.env\`:
+The checkout flow adds delivery and payment-method fields to the existing `orders` table. Start the backend at least once so the table exists, then run the migration against the same PostgreSQL database configured in `backend/.env`:
 
-\`\`\`bash
+```bash
 cd backend
 set -a; source .env; set +a
 psql "$DATABASE_URL" -f migrations/phase2_customer_checkout.sql
-\`\`\`
+```
 
-Do not skip this migration on an existing database. \`Base.metadata.create_all()\` creates missing tables but does not add columns to a table that already exists.
+Do not skip this migration on an existing database. `Base.metadata.create_all()` creates missing tables but does not add columns to a table that already exists.
 
 ### Google sign-in setup
 
 1. In Google Cloud Console, configure OAuth consent and create a **Web application** OAuth client.
-2. Add your frontend origin (for local development, \`http://localhost:3000\`) to **Authorized JavaScript origins**.
+2. Add your frontend origin (for local development, `http://localhost:3000`) to **Authorized JavaScript origins**.
 3. Add the same client ID to both environment files:
 
-Frontend \`frontend/.env.local\`:
+Frontend `frontend/.env.local`:
 
-\`\`\`env
+```env
 NEXT_PUBLIC_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
-\`\`\`
+```
 
-Backend \`backend/.env\`:
+Backend `backend/.env`:
 
-\`\`\`env
+```env
 GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
-\`\`\`
+```
 
-4. Install backend dependencies with \`pip install -r requirements.txt\`, restart both servers and test sign-in using a Google account.
+4. Install backend dependencies with `pip install -r requirements.txt`, restart both servers and test sign-in using a Google account.
 
-The backend verifies the Google ID token using Google's library; the frontend client ID is public configuration, not a secret. Keep \`JWT_SECRET_KEY\`, database credentials and any other server secrets private.
+The backend verifies the Google ID token using Google's library; the frontend client ID is public configuration, not a secret. Keep `JWT_SECRET_KEY`, database credentials and any other server secrets private.
+
+### Deployment CORS configuration
+
+Set `FRONTEND_ORIGINS` in the backend hosting environment to a comma-separated list of the exact allowed frontend origins. For example:
+
+```env
+FRONTEND_ORIGINS=http://localhost:3000,https://your-app.vercel.app
+```
+
+Also set `NEXT_PUBLIC_API_URL` in the frontend deployment to the deployed FastAPI base URL. Rebuild/redeploy the frontend after changing `NEXT_PUBLIC_*` variables.
 
 ### Current checkout limitations
 
