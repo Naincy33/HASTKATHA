@@ -4,311 +4,281 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  ArrowRight,
   Search,
   MapPin,
   Sparkles,
   ChevronRight,
+  Flower2,
+  Gem,
+  Leaf,
+  Palette,
+  Waves,
+  ShieldCheck,
+  X,
 } from "lucide-react";
 
 import { api, Craft } from "@/lib/api";
 
+const craftMotifs = [Flower2, Gem, Leaf, Palette, Waves];
 
 export default function CraftsPage() {
-
   const [crafts, setCrafts] = useState<Craft[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
   const [search, setSearch] = useState("");
   const [state, setState] = useState("");
 
-  async function loadCrafts() {
-
+  async function loadCrafts(searchTerm = search, stateName = state) {
     try {
-
       setLoading(true);
       setError("");
 
       const data = await api.getCrafts({
-        search: search || undefined,
-        state: state || undefined,
+        search: searchTerm.trim() || undefined,
+        state: stateName.trim() || undefined,
         limit: 50,
       });
 
       setCrafts(data);
-
     } catch (err) {
-
       setError(
-        err instanceof Error
-          ? err.message
-          : "Failed to load crafts."
+        err instanceof Error ? err.message : "We could not load the craft archive. Please try again."
       );
-
     } finally {
-
       setLoading(false);
-
     }
   }
 
-
   useEffect(() => {
-    loadCrafts();
+    void loadCrafts("", "");
+    // The archive loads once on entry. Search is submitted explicitly by the visitor.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void loadCrafts();
+  }
+
+  function clearFilters() {
+    setSearch("");
+    setState("");
+    void loadCrafts("", "");
+  }
+
+  const giCount = crafts.filter((craft) => {
+    const value = String(craft.gi_status ?? "").trim().toLowerCase();
+    return value === "yes" || value === "registered" || value === "gi tagged";
+  }).length;
 
   return (
-    <main className="min-h-screen bg-[#f6f1e7] px-6 py-8">
+    <main className="craft-archive">
+      <div className="craft-archive__glow craft-archive__glow--one" aria-hidden="true" />
+      <div className="craft-archive__glow craft-archive__glow--two" aria-hidden="true" />
 
-      {/* ================================================= */}
-      {/* HEADER */}
-      {/* ================================================= */}
-
-      <div className="mx-auto max-w-7xl">
-
-        <Link
-          href="/"
-          className="mb-8 inline-flex items-center gap-2 text-sm font-semibold text-[#a94f35]"
-        >
-          <ArrowLeft size={17} />
-          Back home
-        </Link>
-
-
-        <div className="mb-12 max-w-3xl">
-
-          <p className="mb-3 text-sm font-bold uppercase tracking-[0.25em] text-[#b65338]">
-            HASTKATHA ARCHIVE
-          </p>
-
-          <h1 className="font-serif text-5xl leading-tight text-[#20251f] md:text-7xl">
-            Explore India&apos;s
-            <br />
-            living crafts.
-          </h1>
-
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-[#697067]">
-            Discover traditional crafts from across India,
-            explore their origins, and learn the stories behind
-            the people and places that keep them alive.
-          </p>
-
+      <div className="craft-archive__container">
+        <div className="craft-archive__topline">
+          <Link href="/" className="craft-archive__back">
+            <ArrowLeft size={16} />
+            <span>Back to HASTKATHA</span>
+          </Link>
+          <span className="craft-archive__top-note">INDIA · CRAFT ARCHIVE</span>
         </div>
 
-
-        {/* ================================================= */}
-        {/* SEARCH */}
-        {/* ================================================= */}
-
-        <div className="mb-12 rounded-[28px] border border-[#ded6c9] bg-white/70 p-5 shadow-sm">
-
-          <div className="grid gap-4 md:grid-cols-[1fr_220px_auto]">
-
-            {/* Search */}
-
-            <div className="relative">
-
-              <Search
-                size={20}
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-[#7b8179]"
-              />
-
-              <input
-                value={search}
-                onChange={(e) =>
-                  setSearch(e.target.value)
-                }
-                placeholder="Search crafts, materials, techniques..."
-                className="w-full rounded-2xl border border-[#ddd5c8] bg-[#faf8f3] px-12 py-4 outline-none transition focus:border-[#b65338]"
-              />
-
+        <section className="craft-archive__hero">
+          <div className="craft-archive__hero-copy">
+            <div className="craft-archive__eyebrow">
+              <span className="craft-archive__eyebrow-dot" />
+              A living atlas of Indian heritage
             </div>
 
+            <h1 className="craft-archive__title">
+              Explore India&apos;s
+              <br />
+              <em>living crafts.</em>
+            </h1>
 
-            {/* State */}
+            <p className="craft-archive__intro">
+              Discover the hands, places and traditions behind India&apos;s
+              extraordinary craft heritage. Search by craft, material or state
+              and find the story behind every tradition.
+            </p>
 
+            <div className="craft-archive__quick-facts">
+              <div className="craft-archive__quick-fact">
+                <span className="craft-archive__fact-icon"><Sparkles size={16} /></span>
+                <span><strong>{loading ? "—" : crafts.length}</strong> crafts in this view</span>
+              </div>
+              <span className="craft-archive__fact-divider" />
+              <div className="craft-archive__quick-fact">
+                <span className="craft-archive__fact-icon"><ShieldCheck size={16} /></span>
+                <span><strong>{loading ? "—" : giCount}</strong> GI tagged</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="craft-archive__hero-art" aria-label="Illustration inspired by traditional Indian craft patterns">
+            <div className="craft-archive__art-orbit craft-archive__art-orbit--outer" />
+            <div className="craft-archive__art-orbit craft-archive__art-orbit--inner" />
+            <div className="craft-archive__art-sun"><Flower2 size={66} strokeWidth={1.1} /></div>
+            <div className="craft-archive__art-stamp">
+              <span>MADE BY HAND</span>
+              <strong>Rooted in<br />tradition.</strong>
+            </div>
+            <span className="craft-archive__art-caption">CRAFT · CULTURE · COMMUNITY</span>
+          </div>
+        </section>
+
+        <form className="craft-archive__search-panel" onSubmit={handleSubmit}>
+          <div className="craft-archive__search-field">
+            <Search size={19} />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search crafts, materials or techniques"
+              aria-label="Search crafts, materials or techniques"
+            />
+            {search && (
+              <button
+                className="craft-archive__clear-input"
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+              >
+                <X size={16} />
+              </button>
+            )}
+          </div>
+
+          <div className="craft-archive__state-field">
+            <MapPin size={18} />
             <input
               value={state}
-              onChange={(e) =>
-                setState(e.target.value)
-              }
+              onChange={(event) => setState(event.target.value)}
               placeholder="Filter by state"
-              className="rounded-2xl border border-[#ddd5c8] bg-[#faf8f3] px-4 py-4 outline-none transition focus:border-[#b65338]"
+              aria-label="Filter by state"
             />
-
-
-            {/* Search button */}
-
-            <button
-              onClick={loadCrafts}
-              className="rounded-2xl bg-[#20251f] px-7 py-4 font-semibold text-white transition hover:scale-[1.02]"
-            >
-              Explore
-            </button>
-
           </div>
 
-        </div>
+          <button className="craft-archive__search-button" type="submit" disabled={loading}>
+            <span>{loading ? "Searching..." : "Explore archive"}</span>
+            <ArrowRight size={17} />
+          </button>
+        </form>
 
-
-        {/* ================================================= */}
-        {/* RESULTS */}
-        {/* ================================================= */}
-
-        {loading && (
-
-          <div className="py-20 text-center text-[#697067]">
-            Loading crafts...
-          </div>
-
-        )}
-
-
-        {error && (
-
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-700">
-            {error}
-          </div>
-
-        )}
-
-
-        {!loading && !error && (
-
-          <>
-            <div className="mb-6 flex items-center justify-between">
-
-              <div>
-
-                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#8b9189]">
-                  CRAFT COLLECTION
-                </p>
-
-                <h2 className="mt-2 font-serif text-3xl text-[#20251f]">
-                  {crafts.length} crafts found
-                </h2>
-
-              </div>
-
-              <Sparkles
-                size={28}
-                className="text-[#b65338]"
-              />
-
+        <section className="craft-archive__collection">
+          <div className="craft-archive__collection-heading">
+            <div>
+              <span className="craft-archive__section-kicker">THE COLLECTION</span>
+              <h2>Stories shaped by hand.</h2>
+              <p>Explore the traditions that keep India&apos;s cultural memory alive.</p>
             </div>
+            {!loading && !error && (
+              <span className="craft-archive__result-count">
+                <strong>{crafts.length}</strong> {crafts.length === 1 ? "tradition" : "traditions"}
+              </span>
+            )}
+          </div>
 
+          {loading && (
+            <div className="craft-archive__grid" aria-label="Loading crafts">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <div className="craft-archive__skeleton" key={index}>
+                  <div className="craft-archive__skeleton-art" />
+                  <div className="craft-archive__skeleton-line craft-archive__skeleton-line--short" />
+                  <div className="craft-archive__skeleton-line" />
+                  <div className="craft-archive__skeleton-line craft-archive__skeleton-line--wide" />
+                </div>
+              ))}
+            </div>
+          )}
 
-            {crafts.length === 0 ? (
-
-              <div className="rounded-[28px] bg-white p-12 text-center">
-
-                <h3 className="font-serif text-3xl text-[#20251f]">
-                  No crafts found
-                </h3>
-
-                <p className="mt-3 text-[#697067]">
-                  Try another craft name or state.
-                </p>
-
+          {error && (
+            <div className="craft-archive__message craft-archive__message--error">
+              <div>
+                <strong>We couldn&apos;t open the archive.</strong>
+                <p>{error}</p>
               </div>
+              <button type="button" onClick={() => void loadCrafts()}>
+                Try again <ArrowRight size={16} />
+              </button>
+            </div>
+          )}
 
-            ) : (
+          {!loading && !error && crafts.length === 0 && (
+            <div className="craft-archive__empty">
+              <span className="craft-archive__empty-icon"><Search size={25} /></span>
+              <h3>No crafts found</h3>
+              <p>Try a different craft name or state, or clear your filters.</p>
+              <button type="button" onClick={clearFilters}>Clear filters</button>
+            </div>
+          )}
 
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {!loading && !error && crafts.length > 0 && (
+            <div className="craft-archive__grid">
+              {crafts.map((craft, index) => {
+                const Motif = craftMotifs[index % craftMotifs.length];
+                const location = [craft.state, craft.region].filter(Boolean).join(" · ");
+                const hasGi = Boolean(craft.gi_status && craft.gi_status.toLowerCase() !== "no");
 
-                {crafts.map((craft) => (
-
+                return (
                   <Link
                     key={craft.id}
-                    href={`/crafts/${craft.id}`}
-                    className="group rounded-[28px] border border-[#ded6c9] bg-white p-7 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl"
+                    href={"/crafts/" + craft.id}
+                    className="craft-archive__card"
                   >
-
-                    {/* Category */}
-
-                    <div className="mb-6 flex items-center justify-between">
-
-                      <span className="rounded-full bg-[#edf1e7] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#59665a]">
-                        {craft.gi_status || "Traditional craft"}
-                      </span>
-
-                      <ChevronRight
-                        size={20}
-                        className="text-[#a94f35] transition-transform group-hover:translate-x-1"
-                      />
-
+                    <div className={"craft-archive__card-art craft-archive__card-art--" + (index % 5)}>
+                      <span className="craft-archive__card-number">CRAFT / {String(index + 1).padStart(2, "0")}</span>
+                      <div className="craft-archive__card-motif"><Motif size={38} strokeWidth={1.25} /></div>
+                      <span className="craft-archive__card-art-label">INDIAN HERITAGE</span>
                     </div>
 
-
-                    {/* Name */}
-
-                    <h3 className="font-serif text-3xl text-[#20251f]">
-                      {craft.name}
-                    </h3>
-
-
-                    {/* Description */}
-
-                    <p className="mt-4 line-clamp-3 leading-7 text-[#697067]">
-                      {craft.description ||
-                        "A traditional Indian craft preserved through generations of skilled artisans."}
-                    </p>
-
-
-                    {/* Location */}
-
-                    <div className="mt-6 flex items-center gap-2 text-sm font-medium text-[#737970]">
-
-                      <MapPin size={16} />
-
-                      <span>
-                        {craft.state || "India"}
-                        {craft.region
-                          ? ` · ${craft.region}`
-                          : ""}
-                      </span>
-
-                    </div>
-
-
-                    {/* Material / technique */}
-
-                    <div className="mt-5 flex flex-wrap gap-2">
-
-                      {craft.material && (
-                        <span className="rounded-full bg-[#f5eee3] px-3 py-1 text-xs text-[#6b6b61]">
-                          {craft.material}
+                    <div className="craft-archive__card-body">
+                      <div className="craft-archive__card-meta">
+                        <span className={hasGi ? "craft-archive__tag craft-archive__tag--gi" : "craft-archive__tag"}>
+                          {hasGi ? <ShieldCheck size={12} /> : <Sparkles size={12} />}
+                          {craft.gi_status || "Traditional craft"}
                         </span>
+                        <ChevronRight size={18} className="craft-archive__card-chevron" />
+                      </div>
+
+                      <h3>{craft.name}</h3>
+                      <p className="craft-archive__card-description">
+                        {craft.description || "A traditional Indian craft preserved through generations of skilled artisans."}
+                      </p>
+
+                      <div className="craft-archive__card-location">
+                        <MapPin size={15} />
+                        <span>{location || "Across India"}</span>
+                      </div>
+
+                      {(craft.material || craft.technique) && (
+                        <div className="craft-archive__card-tags">
+                          {craft.material && <span>{craft.material}</span>}
+                          {craft.technique && <span>{craft.technique}</span>}
+                        </div>
                       )}
 
-                      {craft.technique && (
-                        <span className="rounded-full bg-[#f5eee3] px-3 py-1 text-xs text-[#6b6b61]">
-                          {craft.technique}
-                        </span>
-                      )}
-
+                      <div className="craft-archive__card-footer">
+                        <span>Discover this tradition</span>
+                        <ArrowRight size={16} />
+                      </div>
                     </div>
-
-
-                    <div className="mt-7 border-t border-[#eee8dc] pt-5 text-sm font-semibold text-[#a94f35]">
-                      Explore story →
-                    </div>
-
                   </Link>
+                );
+              })}
+            </div>
+          )}
+        </section>
 
-                ))}
-
-              </div>
-
-            )}
-
-          </>
-
-        )}
-
+        <div className="craft-archive__bottom-note">
+          <span className="craft-archive__bottom-mark">ह</span>
+          <p>Every craft has a story. <strong>Let&apos;s keep it alive.</strong></p>
+          <Link href="/products">Visit the marketplace <ArrowRight size={15} /></Link>
+        </div>
       </div>
-
     </main>
   );
 }
