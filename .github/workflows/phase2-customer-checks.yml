@@ -3,6 +3,7 @@ name: Phase 2 customer checks
 on:
   push:
     branches:
+      - main
       - phase-2-customer-flow
   pull_request:
     branches:
