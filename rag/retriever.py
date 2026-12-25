@@ -1,161 +1,77 @@
 import os
-import chromadb
-from sentence_transformers import SentenceTransformer
+from pathlib import Path
+from typing import Any
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+VECTORSTORE_PATH = PROJECT_ROOT / "rag" / "vectorstore"
+
+_embedding_model: Any = None
+_collection: Any = None
 
 
-# ============================================================
-# PATHS
-# ============================================================
+def _load_components():
+    """Load the embedding model and Chroma collection only when RAG is requested."""
+    global _embedding_model, _collection
 
-PROJECT_ROOT = os.path.dirname(
-    os.path.dirname(
-        os.path.abspath(__file__)
-    )
-)
+    if _embedding_model is not None and _collection is not None:
+        return _embedding_model, _collection
 
-VECTORSTORE_PATH = os.path.join(
-    PROJECT_ROOT,
-    "rag",
-    "vectorstore"
-)
+    try:
+        import chromadb
+        from sentence_transformers import SentenceTransformer
+    except ImportError as exc:
+        raise RuntimeError(
+            "RAG dependencies are unavailable. Install chromadb and sentence-transformers."
+        ) from exc
 
+    if not VECTORSTORE_PATH.exists():
+        raise RuntimeError(
+            f"HASTKATHA vector store was not found at {VECTORSTORE_PATH}."
+        )
 
-# ============================================================
-# LOAD EMBEDDING MODEL
-# ============================================================
+    client = chromadb.PersistentClient(path=str(VECTORSTORE_PATH))
+    try:
+        collection = client.get_collection(name="hastkatha_crafts")
+    except Exception as exc:
+        raise RuntimeError(
+            "The HASTKATHA craft collection is missing from the vector store."
+        ) from exc
 
-embedding_model = SentenceTransformer(
-    "all-MiniLM-L6-v2"
-)
-
-
-# ============================================================
-# LOAD VECTOR DATABASE
-# ============================================================
-
-client = chromadb.PersistentClient(
-    path=VECTORSTORE_PATH
-)
-
-collection = client.get_collection(
-    name="hastkatha_crafts"
-)
+    model = SentenceTransformer("all-MiniLM-L6-v2")
+    _embedding_model = model
+    _collection = collection
+    return _embedding_model, _collection
 
 
-# ============================================================
-# RETRIEVER
-# ============================================================
+def retrieve_crafts(query: str, top_k: int = 5):
+    if not query or not query.strip():
+        return []
 
-def retrieve_crafts(
-    query: str,
-    top_k: int = 5
-):
-
-    query_embedding = embedding_model.encode(
-        [query]
-    )[0]
-
+    embedding_model, collection = _load_components()
+    query_embedding = embedding_model.encode([query])[0]
 
     results = collection.query(
-        query_embeddings=[
-            query_embedding.tolist()
-        ],
-        n_results=top_k
+        query_embeddings=[query_embedding.tolist()],
+        n_results=top_k,
     )
 
+    documents = results.get("documents", [[]])[0]
+    metadatas = results.get("metadatas", [[]])[0]
+    distances = results.get("distances", [[]])[0]
 
-    documents = results.get(
-        "documents",
-        [[]]
-    )[0]
-
-    metadatas = results.get(
-        "metadatas",
-        [[]]
-    )[0]
-
-    distances = results.get(
-        "distances",
-        [[]]
-    )[0]
-
-
-    retrieved = []
-
-
-    for document, metadata, distance in zip(
-        documents,
-        metadatas,
-        distances
-    ):
-
-        retrieved.append(
-            {
-                "document": document,
-                "metadata": metadata,
-                "distance": distance
-            }
+    return [
+        {
+            "document": document,
+            "metadata": metadata or {},
+            "distance": distance,
+        }
+        for document, metadata, distance in zip(
+            documents, metadatas, distances
         )
+    ]
 
-
-    return retrieved
-
-
-# ============================================================
-# LOCAL TEST
-# ============================================================
 
 if __name__ == "__main__":
-
-    query = (
-        "Tell me about traditional handicrafts "
-        "from Uttar Pradesh"
-    )
-
-    results = retrieve_crafts(
-        query,
-        top_k=5
-    )
-
-
-    print(
-        "\n========================================"
-    )
-
-    print(
-        "HASTKATHA RAG RETRIEVER"
-    )
-
-    print(
-        "========================================"
-    )
-
-
-    print(
-        "\nQuery:",
-        query
-    )
-
-
-    for i, result in enumerate(
-        results,
-        start=1
-    ):
-
-        print(
-            f"\n--- Result {i} ---"
-        )
-
-        print(
-            result["document"]
-        )
-
-        print(
-            "\nMetadata:",
-            result["metadata"]
-        )
-
-        print(
-            "Distance:",
-            result["distance"]
-        )
+    sample_query = "Tell me about traditional handicrafts from Uttar Pradesh"
+    for result in retrieve_crafts(sample_query, top_k=5):
+        print(result)
