@@ -1,4 +1,4 @@
-name: Phase 2 customer checks
+name: Phase 2 customer checks and deployment validation
 
 on:
   push:
