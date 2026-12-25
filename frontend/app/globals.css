@@ -2232,3 +2232,22 @@ h1 {
 .market-add-button:hover { background: #52644b; transform: translateY(-1px); }
 .market-add-button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 .stock-dot.sold-out { color: #a9523c; }
+
+
+.order-items-list {
+  display: grid;
+  gap: 9px;
+  margin-top: 19px;
+  padding: 15px 0 3px;
+  border-top: 1px solid #eee8de;
+}
+.order-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  color: #5e665b;
+  font-size: 11px;
+}
+.order-item-row small { color: #969c91; }
+.order-item-row strong { color: #333c31; font-size: 11px; white-space: nowrap; }
