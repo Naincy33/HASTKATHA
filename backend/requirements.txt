@@ -52,3 +52,7 @@ typing_extensions==4.16.0
 uvicorn==0.52.4
 xgboost==3.4.1
 google-auth>=2.30,<3
+groq>=0.11,<1
+python-multipart>=0.0.9,<1
+chromadb>=0.5,<2
+sentence-transformers>=3.0,<6
