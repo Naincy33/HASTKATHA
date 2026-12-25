@@ -21,6 +21,7 @@ def _order_payload(order: Order, db: Session) -> dict:
         "user_id": order.user_id,
         "total_amount": order.total_amount,
         "status": order.status,
+        "created_at": order.created_at,
         "shipping_name": order.shipping_name,
         "shipping_email": order.shipping_email,
         "shipping_phone": order.shipping_phone,
@@ -29,7 +30,21 @@ def _order_payload(order: Order, db: Session) -> dict:
         "shipping_state": order.shipping_state,
         "shipping_pincode": order.shipping_pincode,
         "payment_method": order.payment_method,
-        "items": db.query(OrderItem).filter(OrderItem.order_id == order.id).all(),
+        "items": [
+            {
+                "id": item.id,
+                "product_id": item.product_id,
+                "quantity": item.quantity,
+                "price": item.price,
+                "product_name": product_name,
+            }
+            for item, product_name in (
+                db.query(OrderItem, Product.name)
+                .join(Product, Product.id == OrderItem.product_id)
+                .filter(OrderItem.order_id == order.id)
+                .all()
+            )
+        ],
     }
 
 
@@ -45,7 +60,7 @@ def create_order(
         quantities[item.product_id] += item.quantity
 
     products: dict[int, Product] = {}
-    for product_id, quantity in quantities.items():
+    for product_id, quantity in sorted(quantities.items()):
         product = (
             db.query(Product)
             .filter(Product.id == product_id)
