@@ -676,3 +676,15 @@ The repository includes a Render Blueprint at `render.yaml` for the FastAPI back
 - Neon Free currently includes 1 GB storage per project, 100 compute-hours per month and 5 GB monthly public egress. Compute suspends after 5 minutes idle.
 - These free plans are suitable for a demo/prototype, not a guaranteed always-on production marketplace.
 
+
+
+## Optional AI / ML dependencies
+
+The Render free web service installs only `backend/requirements.txt`, which is enough for the core API, authentication, craft archive, marketplace, cart and demo checkout.
+
+Optional model features are isolated so they do not inflate the marketplace service build:
+
+- `backend/requirements-ml.txt`: Pandas, scikit-learn, XGBoost and plotting dependencies for price-estimator inference / model work.
+- `backend/requirements-rag.txt`: ChromaDB and SentenceTransformers for semantic retrieval. This pulls a much larger PyTorch stack and is not recommended on the 512 MB Render free instance.
+
+To enable those features in a suitable local or upgraded deployment, install the corresponding optional file in addition to the core requirements. On the free deployment, marketplace and core API routes remain the priority; optional ML/RAG endpoints may be unavailable until their dependencies are installed.
