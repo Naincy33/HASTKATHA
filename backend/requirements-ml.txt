@@ -1,0 +1,10 @@
+# Optional product-price ML inference and offline training dependencies.
+-r requirements.txt
+
+numpy==2.5.3
+pandas==3.0.6
+scikit-learn==1.9.1
+scipy==1.18.1
+xgboost==3.4.1
+matplotlib==3.11.2
+cloudpickle==3.1.2
