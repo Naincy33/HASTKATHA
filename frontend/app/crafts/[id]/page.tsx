@@ -4,383 +4,218 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  ArrowRight,
   MapPin,
   Sparkles,
   ShoppingBag,
+  ShieldCheck,
+  Palette,
+  Leaf,
+  Ruler,
+  Clock3,
 } from "lucide-react";
 
 import { api, CraftDetails } from "@/lib/api";
-
+import { getCraftVisual } from "@/lib/craftVisuals";
 
 export default function CraftDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-
   const [data, setData] = useState<CraftDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    let cancelled = false;
 
     async function loadCraft() {
-
       try {
-
         const { id } = await params;
+        const craftId = Number(id);
+        if (!Number.isInteger(craftId) || craftId <= 0) {
+          throw new Error("This craft link is not valid.");
+        }
 
-        const result =
-          await api.getCraftDetails(
-            Number(id)
-          );
-
-        setData(result);
-
+        const result = await api.getCraftDetails(craftId);
+        if (!cancelled) setData(result);
       } catch (err) {
-
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Failed to load craft."
-        );
-
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Failed to load this craft.");
+        }
       } finally {
-
-        setLoading(false);
-
+        if (!cancelled) setLoading(false);
       }
     }
 
-    loadCraft();
-
+    void loadCraft();
+    return () => {
+      cancelled = true;
+    };
   }, [params]);
 
-
   if (loading) {
-
     return (
-      <main className="min-h-screen bg-[#f6f1e7] px-6 py-20">
-        <div className="mx-auto max-w-6xl text-center text-[#697067]">
-          Loading craft story...
+      <main className="craft-detail">
+        <div className="craft-detail__container">
+          <div className="craft-detail__loading">
+            <span className="craft-detail__loading-mark"><Sparkles size={20} /></span>
+            <p>Opening the craft story…</p>
+          </div>
         </div>
       </main>
     );
   }
-
 
   if (error || !data) {
-
     return (
-      <main className="min-h-screen bg-[#f6f1e7] px-6 py-20">
-
-        <div className="mx-auto max-w-6xl">
-
-          <Link
-            href="/crafts"
-            className="inline-flex items-center gap-2 text-[#a94f35]"
-          >
-            <ArrowLeft size={18} />
-            Back to crafts
-          </Link>
-
-          <div className="mt-12 rounded-[28px] bg-white p-10">
-            <h1 className="font-serif text-4xl">
-              Craft not found
-            </h1>
-
-            <p className="mt-3 text-[#697067]">
-              {error || "Unable to load this craft."}
-            </p>
+      <main className="craft-detail">
+        <div className="craft-detail__container">
+          <Link href="/crafts" className="craft-detail__back"><ArrowLeft size={16} /> Back to crafts</Link>
+          <div className="craft-detail__error">
+            <span className="craft-detail__section-kicker">CRAFT ARCHIVE</span>
+            <h1>We couldn’t open this story.</h1>
+            <p>{error || "The craft could not be found."}</p>
+            <Link href="/crafts" className="craft-detail__primary-link">Return to the archive <ArrowRight size={16} /></Link>
           </div>
-
         </div>
-
       </main>
     );
   }
 
-
   const craft = data.craft;
-
+  const visual = getCraftVisual(craft);
+  const location = [craft.region, craft.state].filter(Boolean).join(", ");
+  const giStatus = craft.gi_status?.trim();
+  const hasGi = Boolean(giStatus && !["no", "not registered", "pending"].includes(giStatus.toLowerCase()));
 
   return (
-    <main className="min-h-screen bg-[#f6f1e7] px-6 py-8">
+    <main className="craft-detail">
+      <div className="craft-detail__container">
+        <div className="craft-detail__topline">
+          <Link href="/crafts" className="craft-detail__back"><ArrowLeft size={16} /> Back to the archive</Link>
+          <span className="craft-detail__topnote">HASTKATHA · LIVING HERITAGE</span>
+        </div>
 
-      <div className="mx-auto max-w-6xl">
-
-        {/* ================================================= */}
-        {/* BACK */}
-        {/* ================================================= */}
-
-        <Link
-          href="/crafts"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[#a94f35]"
-        >
-          <ArrowLeft size={17} />
-          Back to crafts
-        </Link>
-
-
-        {/* ================================================= */}
-        {/* HERO */}
-        {/* ================================================= */}
-
-        <section className="mt-12 rounded-[36px] bg-[#20251f] p-8 text-white md:p-14">
-
-          <p className="text-sm font-bold uppercase tracking-[0.25em] text-[#d08a70]">
-            HASTKATHA CRAFT ARCHIVE
-          </p>
-
-          <h1 className="mt-5 max-w-4xl font-serif text-5xl leading-tight md:text-7xl">
-            {craft.name}
-          </h1>
-
-          <div className="mt-8 flex flex-wrap gap-4 text-sm text-[#d8ddd4]">
-
-            {craft.state && (
-              <span className="flex items-center gap-2">
-                <MapPin size={16} />
-                {craft.state}
-                {craft.region
-                  ? ` · ${craft.region}`
-                  : ""}
-              </span>
-            )}
-
-            {craft.gi_status && (
-              <span className="rounded-full bg-white/10 px-4 py-2">
-                GI: {craft.gi_status}
-              </span>
-            )}
-
-          </div>
-
-        </section>
-
-
-        {/* ================================================= */}
-        {/* STORY */}
-        {/* ================================================= */}
-
-        <section className="mt-10 grid gap-8 md:grid-cols-[1.4fr_0.6fr]">
-
-          <div className="rounded-[30px] bg-white p-8 md:p-10">
-
-            <div className="flex items-center gap-3">
-
-              <Sparkles
-                size={20}
-                className="text-[#b65338]"
-              />
-
-              <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#b65338]">
-                The story
-              </p>
-
-            </div>
-
-            <h2 className="mt-5 font-serif text-4xl text-[#20251f]">
-              A craft shaped by place and tradition.
-            </h2>
-
-            <p className="mt-6 text-lg leading-8 text-[#697067]">
-              {craft.description ||
-                "This craft is part of India's rich living heritage, preserved through generations of skilled artisans."}
+        <section className={visual ? "craft-detail__hero" : "craft-detail__hero craft-detail__hero--no-image"}>
+          <div className="craft-detail__hero-copy">
+            <span className="craft-detail__eyebrow"><span /> A story shaped by place and people</span>
+            <h1>{craft.name}</h1>
+            <p className="craft-detail__hero-description">
+              {craft.description || "A living tradition carried forward through the knowledge and skill of generations of artisans."}
             </p>
 
-          </div>
-
-
-          {/* DETAILS */}
-
-          <div className="rounded-[30px] bg-[#e9eee4] p-8">
-
-            <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#697067]">
-              Craft details
-            </p>
-
-            <div className="mt-7 space-y-6">
-
-              {craft.state && (
-                <div>
-                  <p className="text-xs uppercase tracking-wider text-[#8a9188]">
-                    State
-                  </p>
-
-                  <p className="mt-1 font-semibold text-[#20251f]">
-                    {craft.state}
-                  </p>
-                </div>
-              )}
-
-
-              {craft.region && (
-                <div>
-                  <p className="text-xs uppercase tracking-wider text-[#8a9188]">
-                    Region
-                  </p>
-
-                  <p className="mt-1 font-semibold text-[#20251f]">
-                    {craft.region}
-                  </p>
-                </div>
-              )}
-
-
-              {craft.material && (
-                <div>
-                  <p className="text-xs uppercase tracking-wider text-[#8a9188]">
-                    Material
-                  </p>
-
-                  <p className="mt-1 font-semibold text-[#20251f]">
-                    {craft.material}
-                  </p>
-                </div>
-              )}
-
-
-              {craft.technique && (
-                <div>
-                  <p className="text-xs uppercase tracking-wider text-[#8a9188]">
-                    Technique
-                  </p>
-
-                  <p className="mt-1 font-semibold text-[#20251f]">
-                    {craft.technique}
-                  </p>
-                </div>
-              )}
-
+            <div className="craft-detail__hero-meta">
+              {location && <span><MapPin size={16} /> {location}</span>}
+              {hasGi && <span className="craft-detail__gi"><ShieldCheck size={14} /> GI recognised</span>}
             </div>
-
           </div>
 
+          {visual ? (
+            <figure className="craft-detail__visual">
+              <div className="craft-detail__visual-frame">
+                <img src={visual.src} alt={visual.alt} loading="eager" />
+                <span className="craft-detail__image-overline">CRAFT IN FOCUS</span>
+              </div>
+              <figcaption>
+                <span>{visual.caption}</span>
+                <span>
+                  Photo: {visual.credit} · <a href={visual.sourceUrl} target="_blank" rel="noreferrer">Source</a> · <a href={visual.licenseUrl} target="_blank" rel="noreferrer">{visual.license}</a>
+                </span>
+              </figcaption>
+            </figure>
+          ) : (
+            <div className="craft-detail__visual-placeholder">
+              <div className="craft-detail__placeholder-rings"><Palette size={54} strokeWidth={1.1} /></div>
+              <span>CRAFT · CULTURE · COMMUNITY</span>
+            </div>
+          )}
         </section>
 
+        <div className="craft-detail__fact-strip">
+          <div><span className="craft-detail__fact-icon"><MapPin size={17} /></span><span><small>PLACE</small><strong>{location || "Across India"}</strong></span></div>
+          {craft.material && <div><span className="craft-detail__fact-icon"><Leaf size={17} /></span><span><small>MATERIAL</small><strong>{craft.material}</strong></span></div>}
+          {craft.technique && <div><span className="craft-detail__fact-icon"><Palette size={17} /></span><span><small>TECHNIQUE</small><strong>{craft.technique}</strong></span></div>}
+          {giStatus && <div><span className="craft-detail__fact-icon"><ShieldCheck size={17} /></span><span><small>GI STATUS</small><strong>{giStatus}</strong></span></div>}
+        </div>
 
-        {/* ================================================= */}
-        {/* PRODUCTS */}
-        {/* ================================================= */}
+        <section className="craft-detail__story-grid">
+          <article className="craft-detail__story-card">
+            <span className="craft-detail__section-kicker"><Sparkles size={14} /> THE STORY</span>
+            <h2>More than an object. A living tradition.</h2>
+            <p>{craft.description || "This craft is part of India’s living heritage, preserved through the knowledge, patience and skill of artisan communities."}</p>
+            <p className="craft-detail__story-note">Behind every pattern, material and technique is a community keeping its knowledge alive.</p>
+          </article>
 
-        <section className="mt-16">
+          <aside className="craft-detail__details-card">
+            <span className="craft-detail__section-kicker">CRAFT DETAILS</span>
+            <h3>At a glance</h3>
+            <div className="craft-detail__detail-row">
+              <span>State</span><strong>{craft.state || "Not recorded"}</strong>
+            </div>
+            <div className="craft-detail__detail-row">
+              <span>Region</span><strong>{craft.region || "Not recorded"}</strong>
+            </div>
+            <div className="craft-detail__detail-row">
+              <span>Material</span><strong>{craft.material || "Varies by artisan"}</strong>
+            </div>
+            <div className="craft-detail__detail-row">
+              <span>Technique</span><strong>{craft.technique || "Traditional craftsmanship"}</strong>
+            </div>
+          </aside>
+        </section>
 
-          <div className="flex items-end justify-between">
-
+        <section className="craft-detail__products">
+          <div className="craft-detail__section-heading">
             <div>
-
-              <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#b65338]">
-                Shop this tradition
-              </p>
-
-              <h2 className="mt-3 font-serif text-4xl text-[#20251f]">
-                Products from this craft
-              </h2>
-
+              <span className="craft-detail__section-kicker">SUPPORT THE ARTISANS</span>
+              <h2>Made in this tradition.</h2>
+              <p>Explore pieces created by artisans who carry this craft forward.</p>
             </div>
-
-            <ShoppingBag
-              size={28}
-              className="text-[#b65338]"
-            />
-
+            <ShoppingBag size={28} />
           </div>
-
 
           {data.products.length === 0 ? (
-
-            <div className="mt-8 rounded-[28px] border border-[#ded6c9] bg-white p-10">
-
-              <h3 className="font-serif text-2xl text-[#20251f]">
-                Products coming soon
-              </h3>
-
-              <p className="mt-3 max-w-xl leading-7 text-[#697067]">
-                Artisans will be able to list products from this
-                craft tradition here. HASTKATHA's AI-assisted
-                seller workflow will make that process easier.
-              </p>
-
+            <div className="craft-detail__empty-products">
+              <span><ShoppingBag size={23} /></span>
+              <div>
+                <h3>New artisan pieces are on their way.</h3>
+                <p>There are no products linked to this craft yet. Visit the marketplace to explore other artisan-made pieces.</p>
+                <Link href="/products">Explore the marketplace <ArrowRight size={15} /></Link>
+              </div>
             </div>
-
           ) : (
-
-            <div className="mt-8 grid gap-6 md:grid-cols-3">
-
+            <div className="craft-detail__product-grid">
               {data.products.map((product) => (
-
-                <div
-                  key={product.id}
-                  className="rounded-[28px] bg-white p-7 shadow-sm"
-                >
-
-                  <h3 className="font-serif text-2xl text-[#20251f]">
-                    {product.name}
-                  </h3>
-
-                  <p className="mt-3 line-clamp-3 text-[#697067]">
-                    {product.description}
-                  </p>
-
-                  <div className="mt-6 flex items-center justify-between">
-
-                    <span className="text-xl font-bold text-[#20251f]">
-                      ₹{product.price}
-                    </span>
-
-                    <span className="text-sm text-[#697067]">
-                      {product.stock} available
-                    </span>
-
+                <article key={product.id} className="craft-detail__product-card">
+                  <div className="craft-detail__product-art"><ShoppingBag size={30} /></div>
+                  <div className="craft-detail__product-body">
+                    <h3>{product.name}</h3>
+                    <p>{product.description || "An artisan-made piece from this craft tradition."}</p>
+                    <div><strong>₹{Number(product.price).toLocaleString("en-IN")}</strong><span>{product.stock} available</span></div>
                   </div>
-
-                </div>
-
+                </article>
               ))}
-
             </div>
-
           )}
-
         </section>
 
-
-        {/* ================================================= */}
-        {/* AI */}
-        {/* ================================================= */}
-
-        <section className="mt-16 rounded-[30px] bg-[#e9eee4] p-8 md:p-12">
-
-          <div className="max-w-2xl">
-
-            <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#b65338]">
-              HASTKATHA AI
-            </p>
-
-            <h2 className="mt-3 font-serif text-4xl text-[#20251f]">
-              Curious about this craft?
-            </h2>
-
-            <p className="mt-4 leading-7 text-[#697067]">
-              Ask HASTKATHA about the history, region,
-              techniques and heritage records associated
-              with this craft.
-            </p>
-
-            <Link
-              href="/ai-assistant"
-              className="mt-7 inline-flex rounded-full bg-[#20251f] px-6 py-3 font-semibold text-white"
-            >
-              Ask HASTKATHA →
-            </Link>
-
+        <section className="craft-detail__ai">
+          <div className="craft-detail__ai-icon"><Sparkles size={23} /></div>
+          <div>
+            <span>CURIOUS ABOUT THIS CRAFT?</span>
+            <h2>Let HASTKATHA tell you more.</h2>
+            <p>Ask about its history, materials, techniques and the communities that keep it alive.</p>
           </div>
-
+          <Link href="/ai-assistant">Ask HASTKATHA <ArrowRight size={16} /></Link>
         </section>
 
+        <div className="craft-detail__bottom">
+          <Link href="/crafts"><ArrowLeft size={15} /> Explore more crafts</Link>
+          <span>DISCOVER · EMPOWER · PRESERVE</span>
+        </div>
       </div>
-
     </main>
   );
 }
