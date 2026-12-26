@@ -349,6 +349,48 @@ async function apiFetch<T>(
 
 export const api = {
 
+  waitForCatalogReady: async (timeoutMs: number = 120_000): Promise<void> => {
+    const deadline = Date.now() + timeoutMs;
+
+    while (Date.now() < deadline) {
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 10_000);
+
+      try {
+        const response = await fetch(`${API_URL}/health`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error(`Backend health check failed: ${response.status}`);
+        }
+
+        const health = await response.json() as {
+          catalog_ready?: boolean;
+          catalog_error?: string | null;
+        };
+
+        if (health.catalog_error) {
+          throw new Error(`Marketplace catalogue setup failed: ${health.catalog_error}`);
+        }
+
+        if (health.catalog_ready === true) return;
+      } catch (error) {
+        if (error instanceof Error && error.message.startsWith("Marketplace catalogue setup failed:")) {
+          throw error;
+        }
+        // Render may still be waking up. Keep polling until the bounded timeout.
+      } finally {
+        window.clearTimeout(timeout);
+      }
+
+      await new Promise((resolve) => window.setTimeout(resolve, 2_000));
+    }
+
+    throw new Error("The marketplace is still starting up. Please refresh and try again in a moment.");
+  },
+
 
   // ==========================================================
   // AUTH
