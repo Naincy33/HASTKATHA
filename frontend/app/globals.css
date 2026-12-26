@@ -3885,3 +3885,44 @@ h1 {
     flex-direction: column;
   }
 }
+
+
+/* Signup outcome states */
+.auth-success {
+  margin-top: 28px;
+  padding: 19px 20px;
+  border: 1px solid #d7e2d0;
+  border-radius: 15px;
+  background: #edf3e8;
+  color: #40583b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.auth-success strong { display: block; font-size: 14px; }
+.auth-success p { margin: 6px 0 0; color: #6e7e67; }
+.auth-success-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 13px;
+  color: #435d3d;
+  font-size: 12px;
+  font-weight: 800;
+}
+.auth-error-action {
+  display: block;
+  margin-top: 8px;
+}
+.auth-error-action a {
+  color: #8c3f2d;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.auth-request-note {
+  margin: -7px 0 0;
+  color: #8a9086;
+  font-size: 10px;
+  line-height: 1.55;
+  text-align: center;
+}
