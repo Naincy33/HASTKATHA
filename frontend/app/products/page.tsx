@@ -259,7 +259,7 @@ export default function ProductsPage() {
                     key={product.id}
                     className="market-product-card"
                   >
-                    <Link href={"/products/" + product.id} className="market-product-link">
+                    <div className="market-product-link">
                       <div className="product-placeholder">
                         {getImageUrl(productImages[product.id]) ? (
                           <img className="market-product-image" src={getImageUrl(productImages[product.id]) || ""} alt={product.name + " — representative craft image"} loading="lazy" />
@@ -280,7 +280,7 @@ export default function ProductsPage() {
                           </span>
                         </div>
 
-                        <h3>{product.name}</h3>
+                        <h3><Link href={"/products/" + product.id}>{product.name}</Link></h3>
                         <p>{product.description || "A handcrafted product created by an Indian artisan."}</p>
 
                         <div className="product-location">
@@ -310,10 +310,10 @@ export default function ProductsPage() {
                               <del>₹{product.compare_at_price.toLocaleString("en-IN")}</del>
                             )}
                           </div>
-                          <span>View product <ArrowRight size={16} /></span>
+                          <Link href={"/products/" + product.id} className="market-view-product">View product <ArrowRight size={16} /></Link>
                         </div>
                       </div>
-                    </Link>
+                    </div>
 
                     <div className="product-card-actions">
                       <button
