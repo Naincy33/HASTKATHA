@@ -270,14 +270,28 @@ async function apiFetch<T>(
   // Request
   // ----------------------------------------------------------
 
-  const response =
-    await fetch(
-      `${API_URL}${endpoint}`,
-      {
-        ...options,
-        headers,
-      }
-    );
+  const timeoutController = new AbortController();
+  const timeoutId = setTimeout(() => timeoutController.abort(), 75_000);
+  const requestSignal = options.signal
+    ? AbortSignal.any([options.signal, timeoutController.signal])
+    : timeoutController.signal;
+
+  let response: Response;
+
+  try {
+    response = await fetch(`${API_URL}${endpoint}`, {
+      ...options,
+      headers,
+      signal: requestSignal,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error("The request took too long. The free backend may be waking up; please retry in a moment.");
+    }
+    throw new Error("Could not reach the HASTKATHA backend. It may be waking up; please retry in a moment.");
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
 
   // ----------------------------------------------------------
