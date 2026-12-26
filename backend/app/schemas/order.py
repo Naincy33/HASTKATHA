@@ -10,13 +10,15 @@ class OrderItemCreate(BaseModel):
 
 class OrderCreate(BaseModel):
     items: list[OrderItemCreate] = Field(min_length=1, max_length=100)
-    shipping_name: str = Field(min_length=2, max_length=120)
-    shipping_email: EmailStr
-    shipping_phone: str = Field(min_length=10, max_length=20)
-    shipping_address: str = Field(min_length=5, max_length=2000)
-    shipping_city: str = Field(min_length=2, max_length=100)
-    shipping_state: str = Field(min_length=2, max_length=100)
-    shipping_pincode: str = Field(pattern=r"^\d{6}$")
+    # Shipping fields are optional for sample-catalogue requests. The route
+    # requires them for genuine non-demo seller products.
+    shipping_name: str | None = Field(default=None, min_length=2, max_length=120)
+    shipping_email: EmailStr | None = None
+    shipping_phone: str | None = Field(default=None, min_length=10, max_length=20)
+    shipping_address: str | None = Field(default=None, min_length=5, max_length=2000)
+    shipping_city: str | None = Field(default=None, min_length=2, max_length=100)
+    shipping_state: str | None = Field(default=None, min_length=2, max_length=100)
+    shipping_pincode: str | None = Field(default=None, pattern=r"^\d{6}$")
     payment_method: Literal["cod", "demo"] = "cod"
 
 
