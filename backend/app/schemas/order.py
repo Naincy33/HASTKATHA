@@ -37,6 +37,7 @@ class OrderResponse(BaseModel):
     user_id: int
     total_amount: float
     status: str
+    is_demo: bool = False
     created_at: datetime
     shipping_name: str | None = None
     shipping_email: str | None = None
