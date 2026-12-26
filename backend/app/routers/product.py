@@ -1,6 +1,7 @@
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -151,26 +152,28 @@ def get_my_products(
     response_model=list[ProductResponse]
 )
 def get_all_products(
-    search: Optional[str] = None,
-    craft_id: Optional[int] = None,
-    skip: int = 0,
-    limit: int = 50,
+    search: Optional[str] = Query(default=None, max_length=120),
+    craft_id: Optional[int] = Query(default=None, gt=0),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
     db: Session = Depends(get_db)
 ):
     query = (
         db.query(Product)
-        .filter(
-            Product.is_active == True
-        )
+        .outerjoin(Craft, Product.craft_id == Craft.id)
+        .filter(Product.is_active == True)
     )
 
-    # --------------------------------------------------------
-    # Search by product name
-    # --------------------------------------------------------
-
-    if search:
+    # Search across product name, description, material and craft name.
+    if search and search.strip():
+        term = f"%{search.strip()}%"
         query = query.filter(
-            Product.name.ilike(f"%{search}%")
+            or_(
+                Product.name.ilike(term),
+                Product.description.ilike(term),
+                Product.material.ilike(term),
+                Craft.name.ilike(term),
+            )
         )
 
     # --------------------------------------------------------
