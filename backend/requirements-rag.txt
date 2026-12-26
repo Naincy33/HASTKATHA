@@ -1,0 +1,6 @@
+# Optional semantic search / retrieval dependencies.
+# This stack can be very large; it is not installed on the free Render web service.
+-r requirements.txt
+
+chromadb>=0.5,<2
+sentence-transformers>=3.0,<6
