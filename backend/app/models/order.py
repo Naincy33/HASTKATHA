@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, Float, String, ForeignKey, Text, DateTime
+from sqlalchemy import Column, Integer, Float, String, ForeignKey, Text, DateTime, Boolean
 from sqlalchemy.sql import func
 from app.database import Base
 
@@ -10,8 +10,9 @@ class Order(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     total_amount = Column(Float, nullable=False)
     status = Column(String(50), default="pending", nullable=False)
+    is_demo = Column(Boolean, default=False, nullable=False)
 
-    # Optional to keep old orders valid while the checkout migration is applied.
+    # Optional to keep older orders valid while checkout fields are migrated.
     shipping_name = Column(String(120), nullable=True)
     shipping_email = Column(String(150), nullable=True)
     shipping_phone = Column(String(20), nullable=True)
