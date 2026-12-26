@@ -1069,6 +1069,7 @@ h1 {
 }
 
 .product-card-bottom span,
+.product-card-bottom .market-view-product,
 .card-link {
   display: inline-flex;
   align-items: center;
