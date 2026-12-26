@@ -18,7 +18,7 @@ import { addToCart } from "@/lib/cart";
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [crafts, setCrafts] = useState<Craft[]>([]);
-  const [productImages, setProductImages] = useState<Record<number, string>>({});
+  const [productImages, setProductImages] = useState<Record<number, ProductImage>>({});
   const [addedProductId, setAddedProductId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [selectedCraft, setSelectedCraft] = useState("");
@@ -61,15 +61,13 @@ export default function ProductsPage() {
         images: await api.getProductImages(product.id),
       }))
     );
-    const imageMap: Record<number, string> = {};
+    const imageMap: Record<number, ProductImage> = {};
     for (const result of imageResults) {
       if (result.status !== "fulfilled") continue;
       const images: ProductImage[] = result.value.images;
       const image = images.find((item) => item.is_primary) || images[0];
       if (image?.image_url) {
-        imageMap[result.value.productId] = image.image_url.startsWith("http")
-          ? image.image_url
-          : API_URL + (image.image_url.startsWith("/") ? "" : "/") + image.image_url;
+        imageMap[result.value.productId] = image;
       }
     }
     setProductImages(imageMap);
@@ -98,6 +96,13 @@ export default function ProductsPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  function getImageUrl(image?: ProductImage) {
+    if (!image?.image_url) return null;
+    return image.image_url.startsWith("http")
+      ? image.image_url
+      : API_URL + (image.image_url.startsWith("/") ? "" : "/") + image.image_url;
   }
 
   function getCraftName(craftId: number) {
@@ -131,9 +136,8 @@ export default function ProductsPage() {
             </h1>
 
             <p className="archive-subtitle">
-              Discover products made by Indian artisans
-              and bring living craft traditions into
-              everyday life.
+              Discover products inspired by India’s living craft traditions,
+              compare indicative prices and explore their original research sources.
             </p>
           </div>
 
@@ -191,6 +195,11 @@ export default function ProductsPage() {
             <ArrowRight size={17} />
           </button>
         </section>
+
+        <div className="market-demo-note">
+          <Sparkles size={17} />
+          <p><strong>Sample marketplace catalogue.</strong> These are research snapshots, not live seller offers. Prices and stock are indicative; representative craft photos are credited on each listing. Checkout is a demo request only—no payment or delivery is arranged.</p>
+        </div>
 
         {/* COLLECTION */}
 
@@ -252,21 +261,22 @@ export default function ProductsPage() {
                   >
                     <Link href={"/products/" + product.id} className="market-product-link">
                       <div className="product-placeholder">
-                        {productImages[product.id] ? (
-                          <img className="market-product-image" src={productImages[product.id]} alt={product.name} loading="lazy" />
+                        {getImageUrl(productImages[product.id]) ? (
+                          <img className="market-product-image" src={getImageUrl(productImages[product.id]) || ""} alt={product.name + " — representative craft image"} loading="lazy" />
                         ) : (
                           <>
                             <ShoppingBag size={34} />
-                            <span>HASTKATHA</span>
+                            <span>HASTKATHA SAMPLE</span>
                           </>
                         )}
+                        {product.is_demo && <span className="market-demo-badge">Sample listing</span>}
                       </div>
 
                       <div className="product-card-body">
                         <div className="product-card-top">
                           <span className="pill">{getCraftName(product.craft_id)}</span>
-                          <span className={product.stock > 0 ? "stock-dot" : "stock-dot sold-out"}>
-                            {product.stock > 0 ? "Available" : "Sold out"}
+                          <span className={product.is_demo ? "market-sample-status" : product.stock > 0 ? "stock-dot" : "stock-dot sold-out"}>
+                            {product.is_demo ? "Indicative stock" : product.stock > 0 ? "Available" : "Sold out"}
                           </span>
                         </div>
 
@@ -275,11 +285,31 @@ export default function ProductsPage() {
 
                         <div className="product-location">
                           <MapPin size={14} />
-                          Indian artisan
+                          {getCraftName(product.craft_id)}
                         </div>
 
+                        {product.is_demo && (
+                          <div className="market-product-source">
+                            <span>Research source: {product.source_name || "Market snapshot"}</span>
+                            {product.source_url && <a href={product.source_url} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>View original listing ↗</a>}
+                          </div>
+                        )}
+
+                        {productImages[product.id]?.photographer && (
+                          <div className="market-photo-credit">
+                            Photo: {productImages[product.id].photographer}
+                            {productImages[product.id].license_name ? " · " + productImages[product.id].license_name : ""}
+                            {productImages[product.id].source_page_url && <> · <a href={productImages[product.id].source_page_url || ""} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>Image source</a></>}
+                          </div>
+                        )}
+
                         <div className="product-card-bottom">
-                          <strong>₹{product.price.toLocaleString("en-IN")}</strong>
+                          <div className="market-price-stack">
+                            <strong>₹{product.price.toLocaleString("en-IN")}</strong>
+                            {product.compare_at_price && product.compare_at_price > product.price && (
+                              <del>₹{product.compare_at_price.toLocaleString("en-IN")}</del>
+                            )}
+                          </div>
                           <span>View product <ArrowRight size={16} /></span>
                         </div>
                       </div>
