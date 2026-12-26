@@ -90,7 +90,7 @@ export default function ProductDetailPage() {
               {product.source_url && <a href={product.source_url} target="_blank" rel="noreferrer">Check original source listing ↗</a>}
             </div>
           )}
-          <div className="product-detail-meta"><div><Package size={18} /><span>{product.stock > 0 ? `${product.stock} available` : "Out of stock"}</span></div>{product.material && <div><Sparkles size={18} /><span>Material: {product.material}</span></div>}{craft?.state && <div><MapPin size={18} /><span>{craft.state}{craft.region ? ` · ${craft.region}` : ""}</span></div>}</div>
+          <div className="product-detail-meta"><div><Package size={18} /><span>{product.is_demo ? "Sample quantity only" : product.stock > 0 ? `${product.stock} available` : "Out of stock"}</span></div>{product.material && <div><Sparkles size={18} /><span>Material: {product.material}</span></div>}{craft?.state && <div><MapPin size={18} /><span>{craft.state}{craft.region ? ` · ${craft.region}` : ""}</span></div>}</div>
           {notice && <p className="cart-inline-success"><CheckCircle2 size={17} /> {notice} <Link href="/cart">View cart</Link></p>}
           <div className="product-actions"><button className="btn btn-primary" onClick={() => handleAddToCart()} disabled={product.stock <= 0}><ShoppingBag size={18} /> Add to cart</button><button className="btn btn-soft" onClick={() => handleAddToCart(true)} disabled={product.stock <= 0}>Buy now <ArrowRight size={17} /></button></div>
           <div className="artisan-note">
