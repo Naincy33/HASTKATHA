@@ -3926,3 +3926,113 @@ h1 {
   line-height: 1.55;
   text-align: center;
 }
+
+
+/* Marketplace sample catalog transparency */
+.market-demo-note,
+.checkout-demo-note,
+.market-detail-demo-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid #e6dccb;
+  border-radius: 17px;
+  background: #f6efe1;
+  color: #685d4c;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.market-demo-note { margin: 28px 0 12px; }
+.market-demo-note p,
+.checkout-demo-note p,
+.market-detail-demo-note p { margin: 0; }
+.market-demo-note strong,
+.checkout-demo-note strong,
+.market-detail-demo-note strong { color: #66503d; }
+.checkout-demo-note { display: block; margin: 12px 0 16px; }
+.market-detail-demo-note {
+  display: block;
+  margin: 18px 0;
+}
+.market-detail-demo-note a {
+  display: inline-flex;
+  margin-top: 9px;
+  color: #a9523c;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.market-demo-badge {
+  position: absolute;
+  z-index: 2;
+  top: 13px;
+  left: 13px;
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 10px;
+  border: 1px solid rgba(255,255,255,.75);
+  border-radius: 999px;
+  background: rgba(255,253,247,.92);
+  color: #805039;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .07em;
+  box-shadow: 0 4px 12px rgba(32,39,32,.08);
+}
+.market-sample-status {
+  color: #8f6747;
+  font-size: 10px;
+  font-weight: 800;
+}
+.market-product-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 10px;
+  color: #82877d;
+  font-size: 9px;
+  line-height: 1.5;
+}
+.market-product-source a,
+.market-photo-credit a {
+  color: #9d563d;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.market-photo-credit {
+  margin-top: 8px;
+  color: #8b9086;
+  font-size: 9px;
+  line-height: 1.5;
+}
+.market-price-stack {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.market-price-stack del,
+.market-detail-compare del {
+  color: #9a9e94;
+  font-size: 11px;
+}
+.market-detail-compare {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 6px 0 0;
+  color: #848b80;
+  font-size: 10px;
+}
+.product-detail-demo-badge {
+  top: 16px;
+  left: 16px;
+}
+.product-detail-photo-credit {
+  padding: 8px 3px 0;
+}
+.product-detail-image {
+  position: relative;
+}
