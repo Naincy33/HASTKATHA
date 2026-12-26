@@ -38,6 +38,9 @@ export default function CartPage() {
     <main className="shop-page"><div className="shop-container">
       <Link href="/products" className="shop-back"><ArrowLeft size={17} /> Continue shopping</Link>
       <div className="shop-heading"><div><p className="shop-kicker">YOUR COLLECTION</p><h1>Your <i>cart.</i></h1><p className="shop-lede">Thoughtfully made pieces, chosen by you.</p></div><div className="shop-heading-icon"><ShoppingBag size={28} /></div></div>
+      {items.some((item) => item.product.is_demo) && (
+        <div className="checkout-demo-note"><strong>Sample catalogue cart</strong><p>These prices and stock are indicative only. Checkout creates a demo request, not a paid or fulfilled order.</p></div>
+      )}
       {!ready ? <div className="shop-empty">Loading your cart…</div> : items.length === 0 ? (
         <div className="shop-empty"><span className="shop-empty-icon"><ShoppingBag size={30} /></span><h2>Your cart is waiting for a story.</h2><p>Explore handcrafted pieces made by India's artisans.</p><Link className="shop-dark-btn" href="/products">Explore marketplace <ArrowRight size={17} /></Link></div>
       ) : (
@@ -59,7 +62,7 @@ export default function CartPage() {
             <div className="summary-row"><span>Shipping</span><span>Calculated at checkout</span></div>
             <div className="summary-total"><span>Total</span><strong>₹{total.toLocaleString("en-IN")}</strong></div>
             <Link href="/checkout" className="shop-dark-btn shop-full-btn">Continue to checkout <ArrowRight size={17} /></Link>
-            <p className="summary-note">Place an order and support traditional artisans directly.</p>
+            <p className="summary-note">Checkout is a demo request for sample listings. No payment or fulfilment is arranged.</p>
           </aside>
         </div>
       )}
