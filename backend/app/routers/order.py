@@ -21,6 +21,7 @@ def _order_payload(order: Order, db: Session) -> dict:
         "user_id": order.user_id,
         "total_amount": order.total_amount,
         "status": order.status,
+        "is_demo": order.is_demo,
         "created_at": order.created_at,
         "shipping_name": order.shipping_name,
         "shipping_email": order.shipping_email,
@@ -75,11 +76,20 @@ def create_order(
             raise HTTPException(status_code=400, detail=f"Not enough stock for {product.name}")
         products[product_id] = product
 
+    demo_items = {product_id for product_id, product in products.items() if product.is_demo}
+    if demo_items and len(demo_items) != len(products):
+        raise HTTPException(
+            status_code=400,
+            detail="Please place sample-catalogue items and live artisan listings in separate orders."
+        )
+    is_demo_order = bool(demo_items)
+
     total_amount = sum(products[pid].price * qty for pid, qty in quantities.items())
     order = Order(
         user_id=current_user.id,
         total_amount=total_amount,
-        status="confirmed",
+        status="demo_request" if is_demo_order else "confirmed",
+        is_demo=is_demo_order,
         shipping_name=order_data.shipping_name.strip(),
         shipping_email=order_data.shipping_email.strip().lower(),
         shipping_phone=order_data.shipping_phone.strip(),
@@ -101,7 +111,8 @@ def create_order(
                 quantity=quantity,
                 price=product.price,
             ))
-            product.stock -= quantity
+            if not product.is_demo:
+                product.stock -= quantity
         db.commit()
         db.refresh(order)
     except Exception:
