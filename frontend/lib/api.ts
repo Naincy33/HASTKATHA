@@ -27,13 +27,13 @@ export type LoginResponse = {
 export type OrderItemInput = { product_id: number; quantity: number };
 export type CheckoutOrderInput = {
   items: OrderItemInput[];
-  shipping_name: string;
-  shipping_email: string;
-  shipping_phone: string;
-  shipping_address: string;
-  shipping_city: string;
-  shipping_state: string;
-  shipping_pincode: string;
+  shipping_name?: string;
+  shipping_email?: string;
+  shipping_phone?: string;
+  shipping_address?: string;
+  shipping_city?: string;
+  shipping_state?: string;
+  shipping_pincode?: string;
   payment_method: "cod" | "demo";
 };
 export type OrderItem = { id: number; product_id: number; product_name: string; quantity: number; price: number };
