@@ -26,7 +26,25 @@ export default function OrdersPage() {
   return (
     <main className="shop-page"><div className="shop-container">
       <Link href="/products" className="shop-back"><ArrowLeft size={17} /> Marketplace</Link>
-      {placed && <div className="order-success"><PackageCheck size={22} /><div><strong>Order #{placed} placed successfully!</strong><p>Your order is saved. You can see its current status below.</p></div></div>}
+      {placed && (
+        <div className="order-success">
+          <PackageCheck size={22} />
+          <div>
+            <strong>
+              {loading
+                ? `Request #${placed} submitted.`
+                : orders.find((order) => String(order.id) === placed)?.is_demo
+                  ? `Demo request #${placed} saved.`
+                  : `Order #${placed} placed.`}
+            </strong>
+            <p>
+              {orders.find((order) => String(order.id) === placed)?.is_demo
+                ? "This is a sample catalogue request only. No payment or delivery has been arranged."
+                : "Your order is saved. You can see its current status below."}
+            </p>
+          </div>
+        </div>
+      )}
       <div className="shop-heading"><div><p className="shop-kicker">YOUR HASTKATHA ACCOUNT</p><h1>My <i>orders.</i></h1><p className="shop-lede">A home for the craft stories you've chosen.</p></div><div className="shop-heading-icon"><PackageCheck size={28} /></div></div>
       {loading ? <div className="shop-empty">Loading your orders…</div> : error ? (
         <div className="shop-empty"><h2>We couldn't load your orders.</h2><p>{error}</p><Link href="/login" className="shop-dark-btn">Sign in again</Link></div>
