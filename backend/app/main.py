@@ -1,8 +1,15 @@
+import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+from threading import Thread
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import inspect, text
-from app.database import Base, engine
+
 from app.config import settings
+from app.database import Base, engine
 from app.services.seed_crafts import seed_crafts
 from app.services.seed_demo_marketplace import seed_demo_marketplace
 
@@ -19,16 +26,14 @@ from app.routers import review
 from app.routers import ml
 from app.routers import rag
 from app.routers import upload
-
 from app.routers import ai_listing
 
-from fastapi.staticfiles import StaticFiles
-from pathlib import Path
-# Create database tables and apply additive columns for existing deployments.
-Base.metadata.create_all(bind=engine)
+
+logger = logging.getLogger("hastkatha.startup")
 
 
 def ensure_marketplace_columns() -> None:
+    """Apply additive columns for existing databases; safe to run repeatedly."""
     required_columns = {
         "products": {
             "compare_at_price": "DOUBLE PRECISION",
@@ -47,7 +52,8 @@ def ensure_marketplace_columns() -> None:
         },
     }
 
-    existing_tables = set(inspect(engine).get_table_names())
+    inspector = inspect(engine)
+    existing_tables = set(inspector.get_table_names())
     with engine.begin() as connection:
         for table_name, columns in required_columns.items():
             if table_name not in existing_tables:
@@ -65,9 +71,35 @@ def ensure_marketplace_columns() -> None:
                     )
 
 
-ensure_marketplace_columns()
-seed_crafts()
-seed_demo_marketplace()
+def initialize_database_and_catalogue(app: FastAPI) -> None:
+    """Prepare tables and seed sample catalogues without blocking health checks."""
+    try:
+        logger.info("Database initialization started.")
+        Base.metadata.create_all(bind=engine)
+        ensure_marketplace_columns()
+        seed_crafts()
+        seed_demo_marketplace()
+        app.state.catalog_ready = True
+        app.state.catalog_error = None
+        logger.info("Database initialization and marketplace catalogue seeding completed.")
+    except Exception as exc:
+        app.state.catalog_error = str(exc)
+        logger.exception("Database/catalogue initialization failed.")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.catalog_ready = False
+    app.state.catalog_error = None
+    initializer = Thread(
+        target=initialize_database_and_catalogue,
+        args=(app,),
+        name="hastkatha-db-init",
+        daemon=True,
+    )
+    initializer.start()
+    yield
+
 
 UPLOADS_DIR = Path(__file__).resolve().parent.parent / "uploads"
 UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
@@ -76,7 +108,8 @@ UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 app = FastAPI(
     title="HASTKATHA API",
     description="AI-powered digital ecosystem for Indian traditional crafts",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan,
 )
 
 app.mount(
@@ -92,8 +125,7 @@ app.add_middleware(
         if origin.strip()
     ],
     # Vercel generates immutable deployment and branch aliases. Restrict the
-    # regex to this project and its Vercel team hostnames so every deploy alias
-    # can make browser API requests without opening CORS to unrelated sites.
+    # regex to this project and its Vercel team hostnames.
     allow_origin_regex=r"^https://hastkatha(?:-[a-z0-9-]+)?(?:-naincy33s-projects)?\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
@@ -114,11 +146,12 @@ app.include_router(rag.router)
 app.include_router(upload.router)
 app.include_router(ai_listing.router)
 
+
 @app.get("/")
 def root():
     return {
         "message": "Welcome to HASTKATHA API",
-        "status": "running"
+        "status": "running",
     }
 
 
@@ -126,5 +159,7 @@ def root():
 def health_check():
     return {
         "status": "ok",
-        "service": "HASTKATHA API"
+        "service": "HASTKATHA API",
+        "catalog_ready": bool(getattr(app.state, "catalog_ready", False)),
+        "catalog_error": getattr(app.state, "catalog_error", None),
     }
