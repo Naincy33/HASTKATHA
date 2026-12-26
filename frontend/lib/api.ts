@@ -42,6 +42,7 @@ export type Order = {
   user_id: number;
   total_amount: number;
   status: string;
+  is_demo?: boolean;
   created_at?: string;
   shipping_name?: string | null;
   shipping_email?: string | null;
@@ -119,6 +120,10 @@ export type ProductImage = {
   product_id: number;
   image_url: string;
   is_primary: boolean;
+  source_page_url?: string | null;
+  photographer?: string | null;
+  license_name?: string | null;
+  license_url?: string | null;
 };
 
 
@@ -129,11 +134,15 @@ export type Product = {
   name: string;
   description?: string;
   price: number;
+  compare_at_price?: number | null;
   stock: number;
   material?: string;
   dimensions?: string;
   production_time_days?: number;
   is_active?: boolean;
+  is_demo?: boolean;
+  source_name?: string | null;
+  source_url?: string | null;
 };
 
 
