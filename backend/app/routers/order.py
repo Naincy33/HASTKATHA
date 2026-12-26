@@ -84,18 +84,35 @@ def create_order(
         )
     is_demo_order = bool(demo_items)
 
+    if not is_demo_order:
+        required_shipping = {
+            "full name": order_data.shipping_name,
+            "email": order_data.shipping_email,
+            "phone": order_data.shipping_phone,
+            "address": order_data.shipping_address,
+            "city": order_data.shipping_city,
+            "state": order_data.shipping_state,
+            "PIN code": order_data.shipping_pincode,
+        }
+        missing = [label for label, value in required_shipping.items() if not value or not str(value).strip()]
+        if missing:
+            raise HTTPException(
+                status_code=400,
+                detail="Missing shipping details: " + ", ".join(missing),
+            )
+
     total_amount = sum(products[pid].price * qty for pid, qty in quantities.items())
     order = Order(
         user_id=current_user.id,
         total_amount=total_amount,
         status="demo_request" if is_demo_order else "confirmed",
         is_demo=is_demo_order,
-        shipping_name=order_data.shipping_name.strip(),
-        shipping_email=order_data.shipping_email.strip().lower(),
-        shipping_phone=order_data.shipping_phone.strip(),
-        shipping_address=order_data.shipping_address.strip(),
-        shipping_city=order_data.shipping_city.strip(),
-        shipping_state=order_data.shipping_state.strip(),
+        shipping_name=order_data.shipping_name.strip() if order_data.shipping_name else None,
+        shipping_email=order_data.shipping_email.strip().lower() if order_data.shipping_email else None,
+        shipping_phone=order_data.shipping_phone.strip() if order_data.shipping_phone else None,
+        shipping_address=order_data.shipping_address.strip() if order_data.shipping_address else None,
+        shipping_city=order_data.shipping_city.strip() if order_data.shipping_city else None,
+        shipping_state=order_data.shipping_state.strip() if order_data.shipping_state else None,
         shipping_pincode=order_data.shipping_pincode,
         payment_method=order_data.payment_method,
     )
