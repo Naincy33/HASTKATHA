@@ -1,8 +1,10 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import inspect, text
 from app.database import Base, engine
 from app.config import settings
 from app.services.seed_crafts import seed_crafts
+from app.services.seed_demo_marketplace import seed_demo_marketplace
 
 # Import models so SQLAlchemy knows about all tables, including checkout records.
 from app.models import User, Artisan, Craft, Product, ProductImage, Order, OrderItem
@@ -22,10 +24,50 @@ from app.routers import ai_listing
 
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
-# Create database tables
-
+# Create database tables and apply additive columns for existing deployments.
 Base.metadata.create_all(bind=engine)
+
+
+def ensure_marketplace_columns() -> None:
+    required_columns = {
+        "products": {
+            "compare_at_price": "DOUBLE PRECISION",
+            "is_demo": "BOOLEAN NOT NULL DEFAULT FALSE",
+            "source_name": "VARCHAR(100)",
+            "source_url": "VARCHAR(1000)",
+        },
+        "product_images": {
+            "source_page_url": "VARCHAR(1000)",
+            "photographer": "VARCHAR(150)",
+            "license_name": "VARCHAR(100)",
+            "license_url": "VARCHAR(500)",
+        },
+        "orders": {
+            "is_demo": "BOOLEAN NOT NULL DEFAULT FALSE",
+        },
+    }
+
+    existing_tables = set(inspect(engine).get_table_names())
+    with engine.begin() as connection:
+        for table_name, columns in required_columns.items():
+            if table_name not in existing_tables:
+                continue
+            existing_columns = {
+                column["name"] for column in inspect(engine).get_columns(table_name)
+            }
+            for column_name, column_type in columns.items():
+                if column_name not in existing_columns:
+                    connection.execute(
+                        text(
+                            f"ALTER TABLE {table_name} "
+                            f"ADD COLUMN {column_name} {column_type}"
+                        )
+                    )
+
+
+ensure_marketplace_columns()
 seed_crafts()
+seed_demo_marketplace()
 
 UPLOADS_DIR = Path(__file__).resolve().parent.parent / "uploads"
 UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
