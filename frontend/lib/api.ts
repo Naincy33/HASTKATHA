@@ -34,7 +34,7 @@ export type CheckoutOrderInput = {
   shipping_city: string;
   shipping_state: string;
   shipping_pincode: string;
-  payment_method: "cod";
+  payment_method: "cod" | "demo";
 };
 export type OrderItem = { id: number; product_id: number; product_name: string; quantity: number; price: number };
 export type Order = {
