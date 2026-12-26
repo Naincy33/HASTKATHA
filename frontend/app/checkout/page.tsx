@@ -36,15 +36,20 @@ export default function CheckoutPage() {
     setError("");
     if (!items.length) { setError("Your cart is empty."); return; }
     if (!localStorage.getItem("hastkatha_token")) { router.push("/login?next=/checkout"); return; }
-    if (!/^\d{6}$/.test(pincode.trim())) { setError("Enter a valid 6-digit PIN code."); return; }
+    if (!containsDemoItems && !/^\d{6}$/.test(pincode.trim())) { setError("Enter a valid 6-digit PIN code."); return; }
     if (payment === "online") { setError("Online payment is not enabled yet. Choose Cash on Delivery; no payment has been taken."); return; }
     setLoading(true);
     try {
       const order = await api.createOrder({
         items: items.map((item) => ({ product_id: item.product.id, quantity: item.quantity })),
-        shipping_name: name.trim(), shipping_email: email.trim(), shipping_phone: phone.trim(),
-        shipping_address: address.trim(), shipping_city: city.trim(), shipping_state: state.trim(),
-        shipping_pincode: pincode.trim(), payment_method: containsDemoItems ? "demo" : payment,
+        shipping_name: containsDemoItems ? undefined : name.trim(),
+        shipping_email: containsDemoItems ? undefined : email.trim(),
+        shipping_phone: containsDemoItems ? undefined : phone.trim(),
+        shipping_address: containsDemoItems ? undefined : address.trim(),
+        shipping_city: containsDemoItems ? undefined : city.trim(),
+        shipping_state: containsDemoItems ? undefined : state.trim(),
+        shipping_pincode: containsDemoItems ? undefined : pincode.trim(),
+        payment_method: containsDemoItems ? "demo" : payment,
       });
       writeCart([]);
       router.push("/orders?placed=" + order.id);
@@ -63,6 +68,7 @@ export default function CheckoutPage() {
       <div className="shop-heading"><div><p className="shop-kicker">THE FINAL STEP</p><h1>Almost <i>yours.</i></h1><p className="shop-lede">A simple, thoughtful checkout for your handmade finds.</p></div><div className="shop-heading-icon"><LockKeyhole size={27} /></div></div>
       <form className="checkout-layout" onSubmit={submitOrder}>
         <div className="checkout-main">
+          {!containsDemoItems && (
           <section className="checkout-card">
             <div className="checkout-section-heading"><span>01</span><div><h2>Delivery details</h2><p>Where should your craft story arrive?</p></div></div>
             <div className="checkout-fields">
@@ -76,6 +82,7 @@ export default function CheckoutPage() {
             </div>
             <p className="checkout-local-note"><MapPin size={15} /> Shipping charges are not yet calculated; the amount shown is the product subtotal.</p>
           </section>
+          )}
           {!containsDemoItems && (
             <section className="checkout-card">
               <div className="checkout-section-heading"><span>02</span><div><h2>Payment method</h2><p>Choose how you would like to pay.</p></div></div>
@@ -85,8 +92,8 @@ export default function CheckoutPage() {
           )}
           {containsDemoItems && (
             <div className="checkout-demo-note">
-              <strong>Demo checkout — no payment or delivery will be arranged.</strong>
-              <p>This sample catalogue is for browsing and testing. Submitting this form saves a demo request to your account only.</p>
+              <strong>Demo checkout — no address, payment or delivery is needed.</strong>
+              <p>This sample catalogue is for browsing and testing. Submitting this form saves a demo request to your signed-in account only; no shipping details are collected.</p>
             </div>
           )}
           {error && <div className="auth-error" role="alert">{error}</div>}
