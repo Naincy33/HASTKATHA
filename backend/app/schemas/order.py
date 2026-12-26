@@ -17,7 +17,7 @@ class OrderCreate(BaseModel):
     shipping_city: str = Field(min_length=2, max_length=100)
     shipping_state: str = Field(min_length=2, max_length=100)
     shipping_pincode: str = Field(pattern=r"^\d{6}$")
-    payment_method: Literal["cod"] = "cod"
+    payment_method: Literal["cod", "demo"] = "cod"
 
 
 class OrderItemResponse(BaseModel):
