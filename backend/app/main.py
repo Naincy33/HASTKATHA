@@ -87,10 +87,14 @@ app.mount(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        origin.strip()
+        origin.strip().rstrip("/")
         for origin in settings.FRONTEND_ORIGINS.split(",")
         if origin.strip()
     ],
+    # Vercel generates immutable deployment and branch aliases. Restrict the
+    # regex to this project and its Vercel team hostnames so every deploy alias
+    # can make browser API requests without opening CORS to unrelated sites.
+    allow_origin_regex=r"^https://hastkatha(?:-[a-z0-9-]+)?(?:-naincy33s-projects)?\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
