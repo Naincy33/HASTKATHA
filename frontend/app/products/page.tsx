@@ -78,8 +78,6 @@ export default function ProductsPage() {
       setLoading(true);
       setError("");
 
-      await api.waitForCatalogReady();
-
       const data = await api.getProducts({
         search: search || undefined,
         craft_id: selectedCraft
