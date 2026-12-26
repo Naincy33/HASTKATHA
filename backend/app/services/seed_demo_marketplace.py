@@ -291,21 +291,33 @@ def seed_demo_marketplace() -> int:
             db.add(artisan)
             db.flush()
 
-        for item in DEMO_PRODUCTS:
-            craft = db.query(Craft).filter(Craft.id == item["craft_id"]).first()
-            if not craft:
-                print(f"[SEED] Skipping demo product; craft id {item['craft_id']} not found.")
-                continue
-
-            product = (
+        # Fetch all craft and previously seeded product rows in two queries,
+        # rather than issuing one query per sample item during app startup.
+        craft_ids = {item["craft_id"] for item in DEMO_PRODUCTS}
+        source_urls = {item["source_url"] for item in DEMO_PRODUCTS}
+        crafts = {
+            craft.id: craft
+            for craft in db.query(Craft).filter(Craft.id.in_(craft_ids)).all()
+        }
+        existing_source_urls = {
+            product.source_url
+            for product in (
                 db.query(Product)
                 .filter(
                     Product.is_demo.is_(True),
-                    Product.source_url == item["source_url"],
+                    Product.source_url.in_(source_urls),
                 )
-                .first()
+                .all()
             )
-            if product:
+        }
+
+        pending: list[tuple[Product, dict]] = []
+        for item in DEMO_PRODUCTS:
+            craft = crafts.get(item["craft_id"])
+            if not craft:
+                print(f"[SEED] Skipping demo product; craft id {item['craft_id']} not found.")
+                continue
+            if item["source_url"] in existing_source_urls:
                 continue
 
             product = Product(
@@ -319,7 +331,7 @@ def seed_demo_marketplace() -> int:
                     if item["compare_at_price"] is not None
                     else None
                 ),
-                stock=25,  # sample stock only; demo orders do not decrement it
+                stock=25,
                 material=item["material"],
                 dimensions=None,
                 production_time_days=None,
@@ -329,26 +341,30 @@ def seed_demo_marketplace() -> int:
                 source_url=item["source_url"],
             )
             db.add(product)
+            pending.append((product, item))
+
+        # A single flush creates all product IDs; then a single commit persists
+        # products and their images together.
+        if pending:
             db.flush()
-
-            image_key = item["image"]
-            if image_key:
-                image = IMAGE_CREDITS[image_key]
-                db.add(
-                    ProductImage(
-                        product_id=product.id,
-                        image_url=image["image_url"],
-                        is_primary=True,
-                        source_page_url=image["source_page_url"],
-                        photographer=image["photographer"],
-                        license_name=image["license_name"],
-                        license_url=image["license_url"],
+            for product, item in pending:
+                image_key = item["image"]
+                if image_key:
+                    image = IMAGE_CREDITS[image_key]
+                    db.add(
+                        ProductImage(
+                            product_id=product.id,
+                            image_url=image["image_url"],
+                            is_primary=True,
+                            source_page_url=image["source_page_url"],
+                            photographer=image["photographer"],
+                            license_name=image["license_name"],
+                            license_url=image["license_url"],
+                        )
                     )
-                )
-            inserted += 1
-
-        if inserted:
             db.commit()
+            inserted = len(pending)
+
         print(f"[SEED] Demo marketplace ready; inserted {inserted} sample product(s).")
         return inserted
     except Exception as exc:
