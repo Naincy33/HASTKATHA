@@ -34,8 +34,6 @@ export default function ProductsPage() {
       setLoading(true);
       setError("");
 
-      await api.waitForCatalogReady();
-
       const [productData, craftData] = await Promise.all([
         api.getProducts(),
         api.getCrafts({ limit: 100 }),
