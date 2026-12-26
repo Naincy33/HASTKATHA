@@ -30,6 +30,7 @@ export default function CheckoutPage() {
   }, []);
 
   const total = cartTotal(items);
+  const containsDemoItems = items.some((item) => item.product.is_demo);
   async function submitOrder(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -80,6 +81,12 @@ export default function CheckoutPage() {
             <label className={"payment-choice " + (payment === "cod" ? "selected" : "")}><input type="radio" checked={payment === "cod"} onChange={() => setPayment("cod")} /><span className="payment-symbol">₹</span><span><strong>Cash on Delivery</strong><small>Pay when your order arrives.</small></span><CheckCircle2 size={19} /></label>
             <label className={"payment-choice " + (payment === "online" ? "selected" : "")}><input type="radio" checked={payment === "online"} onChange={() => setPayment("online")} /><span className="payment-symbol">↗</span><span><strong>Online payment</strong><small>Not available yet — no charge will be made.</small></span></label>
           </section>
+          {containsDemoItems && (
+            <div className="checkout-demo-note">
+              <strong>Demo checkout — no payment or delivery will be arranged.</strong>
+              <p>This sample catalogue is for browsing and testing. Submitting this form saves a demo request to your account only.</p>
+            </div>
+          )}
           {error && <div className="auth-error" role="alert">{error}</div>}
         </div>
         <aside className="cart-summary checkout-summary"><p className="shop-kicker">YOUR ORDER</p>
@@ -87,7 +94,7 @@ export default function CheckoutPage() {
           <div className="summary-row"><span>Subtotal</span><strong>₹{total.toLocaleString("en-IN")}</strong></div><div className="summary-row"><span>Shipping</span><span>To be confirmed</span></div>
           <div className="summary-total"><span>Order total*</span><strong>₹{total.toLocaleString("en-IN")}</strong></div>
           <button className="shop-dark-btn shop-full-btn" disabled={loading || !ready || items.length === 0}>{loading ? "Placing order…" : "Place order"} <ArrowRight size={17} /></button>
-          <p className="summary-note">*Shipping is not included. This demo checkout does not process online payments.</p>
+          <p className="summary-note">{containsDemoItems ? "Sample catalogue only. No charge, seller confirmation, shipment or fulfilment is generated. This is a demo request." : "*Shipping is not included. Online payment is not enabled yet."}</p>
         </aside>
       </form>
     </div></main>
