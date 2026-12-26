@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 import { api, Craft } from "@/lib/api";
+import { getCraftVisual } from "@/lib/craftVisuals";
 
 const craftMotifs = [Flower2, Gem, Leaf, Palette, Waves];
 
@@ -220,6 +221,7 @@ export default function CraftsPage() {
             <div className="craft-archive__grid">
               {crafts.map((craft, index) => {
                 const Motif = craftMotifs[index % craftMotifs.length];
+                const visual = getCraftVisual(craft);
                 const location = [craft.state, craft.region].filter(Boolean).join(" · ");
                 const hasGi = Boolean(craft.gi_status && craft.gi_status.toLowerCase() !== "no");
 
@@ -230,8 +232,15 @@ export default function CraftsPage() {
                     className="craft-archive__card"
                   >
                     <div className={"craft-archive__card-art craft-archive__card-art--" + (index % 5)}>
+                      {visual ? (
+                        <>
+                          <img className="craft-archive__card-photo" src={visual.src} alt={visual.alt} loading="lazy" />
+                          <span className="craft-archive__photo-credit">{visual.credit} · {visual.license}</span>
+                        </>
+                      ) : (
+                        <div className="craft-archive__card-motif"><Motif size={38} strokeWidth={1.25} /></div>
+                      )}
                       <span className="craft-archive__card-number">CRAFT / {String(index + 1).padStart(2, "0")}</span>
-                      <div className="craft-archive__card-motif"><Motif size={38} strokeWidth={1.25} /></div>
                       <span className="craft-archive__card-art-label">INDIAN HERITAGE</span>
                     </div>
 
