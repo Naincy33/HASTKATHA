@@ -44,7 +44,7 @@ export default function CheckoutPage() {
         items: items.map((item) => ({ product_id: item.product.id, quantity: item.quantity })),
         shipping_name: name.trim(), shipping_email: email.trim(), shipping_phone: phone.trim(),
         shipping_address: address.trim(), shipping_city: city.trim(), shipping_state: state.trim(),
-        shipping_pincode: pincode.trim(), payment_method: payment,
+        shipping_pincode: pincode.trim(), payment_method: containsDemoItems ? "demo" : payment,
       });
       writeCart([]);
       router.push("/orders?placed=" + order.id);
@@ -76,11 +76,13 @@ export default function CheckoutPage() {
             </div>
             <p className="checkout-local-note"><MapPin size={15} /> Shipping charges are not yet calculated; the amount shown is the product subtotal.</p>
           </section>
-          <section className="checkout-card">
-            <div className="checkout-section-heading"><span>02</span><div><h2>Payment method</h2><p>Choose how you would like to pay.</p></div></div>
-            <label className={"payment-choice " + (payment === "cod" ? "selected" : "")}><input type="radio" checked={payment === "cod"} onChange={() => setPayment("cod")} /><span className="payment-symbol">₹</span><span><strong>Cash on Delivery</strong><small>Pay when your order arrives.</small></span><CheckCircle2 size={19} /></label>
-            <label className={"payment-choice " + (payment === "online" ? "selected" : "")}><input type="radio" checked={payment === "online"} onChange={() => setPayment("online")} /><span className="payment-symbol">↗</span><span><strong>Online payment</strong><small>Not available yet — no charge will be made.</small></span></label>
-          </section>
+          {!containsDemoItems && (
+            <section className="checkout-card">
+              <div className="checkout-section-heading"><span>02</span><div><h2>Payment method</h2><p>Choose how you would like to pay.</p></div></div>
+              <label className={"payment-choice " + (payment === "cod" ? "selected" : "")}><input type="radio" checked={payment === "cod"} onChange={() => setPayment("cod")} /><span className="payment-symbol">₹</span><span><strong>Cash on Delivery</strong><small>Pay when your order arrives.</small></span><CheckCircle2 size={19} /></label>
+              <label className={"payment-choice " + (payment === "online" ? "selected" : "")}><input type="radio" checked={payment === "online"} onChange={() => setPayment("online")} /><span className="payment-symbol">↗</span><span><strong>Online payment</strong><small>Not available yet — no charge will be made.</small></span></label>
+            </section>
+          )}
           {containsDemoItems && (
             <div className="checkout-demo-note">
               <strong>Demo checkout — no payment or delivery will be arranged.</strong>
@@ -93,7 +95,7 @@ export default function CheckoutPage() {
           {items.map(({ product, quantity }) => <div className="checkout-item" key={product.id}><span>{product.name} <small>× {quantity}</small></span><strong>₹{(product.price * quantity).toLocaleString("en-IN")}</strong></div>)}
           <div className="summary-row"><span>Subtotal</span><strong>₹{total.toLocaleString("en-IN")}</strong></div><div className="summary-row"><span>Shipping</span><span>To be confirmed</span></div>
           <div className="summary-total"><span>Order total*</span><strong>₹{total.toLocaleString("en-IN")}</strong></div>
-          <button className="shop-dark-btn shop-full-btn" disabled={loading || !ready || items.length === 0}>{loading ? "Placing order…" : "Place order"} <ArrowRight size={17} /></button>
+          <button className="shop-dark-btn shop-full-btn" disabled={loading || !ready || items.length === 0}>{loading ? "Submitting…" : containsDemoItems ? "Submit demo request" : "Place order"} <ArrowRight size={17} /></button>
           <p className="summary-note">{containsDemoItems ? "Sample catalogue only. No charge, seller confirmation, shipment or fulfilment is generated. This is a demo request." : "*Shipping is not included. Online payment is not enabled yet."}</p>
         </aside>
       </form>
