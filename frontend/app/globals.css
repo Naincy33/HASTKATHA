@@ -4037,3 +4037,445 @@ h1 {
 .product-detail-image {
   position: relative;
 }
+
+
+/* ============================================================
+   ARTISAN APPLICATION — responsive editorial form
+   ============================================================ */
+.artisan-apply {
+  min-height: calc(100vh - 76px);
+  padding: 27px 24px 76px;
+  color: #202720;
+  background:
+    radial-gradient(ellipse at 88% 8%, rgba(220, 229, 213, .62), transparent 34rem),
+    linear-gradient(180deg, #faf7ef 0%, #f5f0e6 100%);
+}
+.artisan-apply__container {
+  width: min(1080px, 100%);
+  margin: 0 auto;
+}
+.artisan-apply__topline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin: 4px 0 36px;
+}
+.artisan-apply__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #657064;
+  font-size: 13px;
+  font-weight: 700;
+  transition: color .2s ease;
+}
+.artisan-apply__back:hover { color: #a9523c; }
+.artisan-apply__top-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #788174;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .15em;
+}
+.artisan-apply__hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, .75fr);
+  align-items: center;
+  gap: clamp(28px, 5vw, 65px);
+  margin-bottom: 34px;
+}
+.artisan-apply__hero-copy { min-width: 0; }
+.artisan-apply__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 16px;
+  color: #a9523c;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .17em;
+}
+.artisan-apply__hero h1 {
+  max-width: 760px;
+  margin: 0;
+  color: #202720;
+  font: 600 clamp(48px, 6.2vw, 76px)/.99 'Playfair Display', serif;
+  letter-spacing: -.052em;
+}
+.artisan-apply__hero h1 i,
+.artisan-apply__state-card h1 i {
+  color: #a9523c;
+  font-weight: 500;
+}
+.artisan-apply__intro {
+  max-width: 610px;
+  margin: 20px 0 0;
+  color: #6b7469;
+  font-size: 14px;
+  line-height: 1.85;
+}
+.artisan-apply__promise {
+  padding: 23px 24px;
+  border: 1px solid #e3ddcf;
+  border-radius: 23px;
+  background: rgba(255, 253, 248, .83);
+  box-shadow: 0 13px 35px rgba(51, 43, 30, .045);
+}
+.artisan-apply__promise-icon,
+.artisan-apply__form-icon,
+.artisan-apply__state-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #e8eee2;
+  color: #53694d;
+}
+.artisan-apply__promise-kicker {
+  margin: 18px 0 8px;
+  color: #a9523c;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+.artisan-apply__promise h2 {
+  margin: 0;
+  color: #293329;
+  font: 600 23px/1.17 'Playfair Display', serif;
+}
+.artisan-apply__promise > p:not(.artisan-apply__promise-kicker) {
+  margin: 10px 0 17px;
+  color: #737b70;
+  font-size: 11px;
+  line-height: 1.75;
+}
+.artisan-apply__promise-foot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-top: 13px;
+  border-top: 1px solid #eee8dd;
+  color: #5c7455;
+  font-size: 10px;
+  font-weight: 700;
+}
+.artisan-apply__form {
+  padding: clamp(22px, 4vw, 38px);
+  border: 1px solid #e4ddd1;
+  border-radius: 26px;
+  background: #fffdf8;
+  box-shadow: 0 18px 48px rgba(48, 42, 31, .065);
+}
+.artisan-apply__form-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 27px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #eee8dd;
+}
+.artisan-apply__form-heading h2 {
+  margin: 3px 0 4px;
+  color: #283228;
+  font: 600 27px/1.12 'Playfair Display', serif;
+}
+.artisan-apply__form-heading > div > p:last-child {
+  margin: 0;
+  color: #858b80;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.artisan-apply__form-step {
+  margin: 0;
+  color: #a9523c;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .17em;
+}
+.artisan-apply__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 21px 20px;
+}
+.artisan-apply__field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  color: #4a5549;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .025em;
+}
+.artisan-apply__field > span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.artisan-apply__field > span b,
+.artisan-apply__form-footer > p b {
+  color: #b45a43;
+}
+.artisan-apply__field > span small {
+  margin-left: 4px;
+  color: #9a9e93;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+.artisan-apply__field input,
+.artisan-apply__field textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #ded8cc;
+  border-radius: 12px;
+  outline: none;
+  background: #fff;
+  color: #293329;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.artisan-apply__field input {
+  height: 48px;
+  padding: 0 14px;
+}
+.artisan-apply__field textarea {
+  min-height: 132px;
+  padding: 13px 14px;
+  resize: vertical;
+  line-height: 1.65;
+}
+.artisan-apply__field input::placeholder,
+.artisan-apply__field textarea::placeholder {
+  color: #a0a49b;
+}
+.artisan-apply__field input:focus,
+.artisan-apply__field textarea:focus {
+  border-color: #83977b;
+  background: #fffefa;
+  box-shadow: 0 0 0 4px rgba(95, 116, 88, .11);
+}
+.artisan-apply__field--wide { grid-column: 1 / -1; }
+.artisan-apply__field-hint {
+  color: #92978d;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.artisan-apply__privacy-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 25px;
+  padding: 15px 17px;
+  border: 1px solid #e1e8da;
+  border-radius: 14px;
+  background: #f1f5ed;
+  color: #61705c;
+}
+.artisan-apply__privacy-note > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #66805d;
+}
+.artisan-apply__privacy-note p {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.7;
+}
+.artisan-apply__privacy-note strong { color: #3e5738; }
+.artisan-apply__form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 23px;
+}
+.artisan-apply__form-footer > p {
+  margin: 0;
+  color: #92978d;
+  font-size: 10px;
+}
+.artisan-apply__form-footer button {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #202720;
+  color: #fffaf1;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 800;
+  transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
+}
+.artisan-apply__form-footer button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: #354234;
+  box-shadow: 0 9px 20px rgba(32, 39, 32, .15);
+}
+.artisan-apply__form-footer button:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+.artisan-apply__button-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid rgba(255,255,255,.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: artisan-apply-spin .7s linear infinite;
+}
+@keyframes artisan-apply-spin { to { transform: rotate(360deg); } }
+.artisan-apply__notice {
+  margin: 0 0 18px;
+  padding: 15px 18px;
+  border-radius: 14px;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.artisan-apply__notice p { margin: 4px 0 0; }
+.artisan-apply__notice--warning {
+  border: 1px solid #ead8c8;
+  background: #fbf0e7;
+  color: #80543c;
+}
+.artisan-apply__notice--error {
+  border: 1px solid #efd4cc;
+  background: #fff1ed;
+  color: #9c4735;
+}
+.artisan-apply__bottom-note {
+  margin: 25px 0 0;
+  color: #a0a397;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .2em;
+  text-align: center;
+}
+.artisan-apply__bottom-note span { padding: 0 5px; color: #b45a43; }
+.artisan-apply__state-card {
+  width: min(680px, 100%);
+  margin: 65px auto 25px;
+  padding: clamp(26px, 5vw, 48px);
+  border: 1px solid #e4ddd1;
+  border-radius: 28px;
+  background: #fffdf8;
+  box-shadow: 0 18px 48px rgba(48, 42, 31, .065);
+}
+.artisan-apply__state-icon {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 20px;
+  background: #f6eddf;
+  color: #9c6843;
+}
+.artisan-apply__state-card h1 {
+  margin: 8px 0 13px;
+  color: #202720;
+  font: 600 clamp(36px, 5vw, 50px)/1.08 'Playfair Display', serif;
+  letter-spacing: -.04em;
+}
+.artisan-apply__state-copy {
+  max-width: 530px;
+  margin: 0;
+  color: #70786f;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.artisan-apply__summary {
+  display: grid;
+  gap: 7px;
+  margin-top: 25px;
+  padding: 19px;
+  border-radius: 16px;
+  background: #f3f4ed;
+}
+.artisan-apply__summary strong {
+  color: #303a30;
+  font-size: 14px;
+}
+.artisan-apply__summary span {
+  color: #737c70;
+  font-size: 11px;
+}
+.artisan-apply__summary em {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  color: #8b6842;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+}
+.artisan-apply__secondary-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 24px;
+  color: #a9523c;
+  font-size: 12px;
+  font-weight: 800;
+}
+.artisan-apply--loading {
+  display: grid;
+  min-height: 65vh;
+  place-items: center;
+}
+.artisan-apply__loader {
+  display: grid;
+  justify-items: center;
+  gap: 13px;
+  color: #74806f;
+  font-size: 12px;
+}
+.artisan-apply__loader p { margin: 0; }
+.artisan-apply__loader-mark {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: #202720;
+  color: #fffaf1;
+  font: 600 22px 'Playfair Display', serif;
+}
+@media (max-width: 780px) {
+  .artisan-apply { padding: 22px 18px 58px; }
+  .artisan-apply__hero {
+    grid-template-columns: 1fr;
+    gap: 23px;
+  }
+  .artisan-apply__promise { max-width: none; }
+}
+@media (max-width: 560px) {
+  .artisan-apply { padding: 18px 14px 48px; }
+  .artisan-apply__topline { margin-bottom: 28px; }
+  .artisan-apply__top-note { max-width: 145px; font-size: 7px; line-height: 1.5; }
+  .artisan-apply__hero h1 { font-size: clamp(43px, 12vw, 60px); }
+  .artisan-apply__intro { margin-top: 14px; font-size: 12px; }
+  .artisan-apply__promise { padding: 19px; }
+  .artisan-apply__form { padding: 21px 17px; border-radius: 21px; }
+  .artisan-apply__form-heading { align-items: flex-start; gap: 11px; }
+  .artisan-apply__form-heading h2 { font-size: 23px; }
+  .artisan-apply__fields { grid-template-columns: 1fr; gap: 17px; }
+  .artisan-apply__field--wide { grid-column: auto; }
+  .artisan-apply__form-footer { align-items: stretch; flex-direction: column; }
+  .artisan-apply__form-footer button { width: 100%; }
+  .artisan-apply__state-card { margin-top: 30px; }
+}
