@@ -84,7 +84,7 @@ export type CheckoutOrderInput = {
   shipping_pincode?: string;
   payment_method: "cod" | "demo";
 };
-export type OrderItem = { id: number; product_id: number; product_name: string; quantity: number; price: number; seller_status?: string; seller_name?: string };
+export type OrderItem = { id: number; product_id: number; product_name: string; quantity: number; price: number; seller_status?: SellerOrderItemStatus; seller_name?: string };
 export type Order = {
   id: number;
   user_id: number;
