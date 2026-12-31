@@ -633,6 +633,52 @@ Also set `NEXT_PUBLIC_API_URL` in the frontend deployment to the deployed FastAP
 
 ---
 
+
+## Phase 3 — Verified Artisan-to-Order Flow
+
+The seller journey now connects the application, approval, listing, checkout and fulfilment steps:
+
+1. **Create an account:** artisans first register as ordinary customer accounts. Public registration cannot grant seller permissions.
+2. **Apply to sell:** sign in and open /seller/apply. Submit the business/artisan name, craft specialization, state, district and contact details.
+3. **Admin verification:** an administrator with the admin role reviews pending applications at /admin/artisans. Approval changes the account role to artisan; rejection includes feedback and allows the applicant to resubmit.
+4. **Create a listing:** an approved artisan opens /seller/new-product, uploads a JPG/PNG/WEBP photo, and requests an AI-generated draft. The artisan must review the name and description, choose the correct craft catalogue record, and enter a selling price and available stock.
+5. **Publish:** the backend creates an inactive draft, attaches the uploaded image, and only then allows the seller to publish it. The public marketplace shows only active products from verified artisans (plus clearly identified demo catalogue items).
+6. **Customer purchase:** a signed-in customer adds a live artisan product to the cart and places a Cash on Delivery order. The backend validates stock and reserves it when the order is created.
+7. **Seller fulfilment:** the seller opens /seller/orders to see only the line items belonging to their shop and the delivery details needed to fulfil them. Each line item moves through awaiting_acceptance → accepted → processing → shipped → delivered. A seller may reject an item before accepting it; rejected stock is returned to inventory. The buyer sees the seller's latest item status in /orders.
+
+### Seller and admin API routes
+
+| Method | Endpoint | Access |
+|---|---|---|
+| POST | /artisans/apply | Signed-in customer |
+| GET | /artisans/me | Signed-in user |
+| GET | /artisans/admin/applications | Admin |
+| PATCH | /artisans/{artisan_id}/review | Admin |
+| POST | /upload/product-image | Verified artisan |
+| POST | /api/ai/generate-listing | Verified artisan |
+| POST | /products/ | Verified artisan |
+| POST | /product-image/ | Verified artisan |
+| PATCH | /products/{product_id}/inventory | Product owner |
+| GET | /orders/seller | Verified artisan |
+| PATCH | /orders/items/{order_item_id}/seller-status | Owning artisan |
+
+### Product photo storage
+
+For a local demo, the backend can store uploaded photos in backend/uploads/products. That fallback is not durable on hosting platforms with ephemeral filesystems. Configure all three values below on Render (and in local backend/.env when using Cloudinary) to store product photos durably:
+
+    CLOUDINARY_CLOUD_NAME=your-cloud-name
+    CLOUDINARY_API_KEY=your-api-key
+    CLOUDINARY_API_SECRET=your-api-secret
+
+The upload endpoint uses a server-generated Cloudinary signature; the API secret stays on the backend. Do not commit real values. Seller upload and AI routes require a verified artisan JWT.
+
+### Current commerce boundaries
+
+- Checkout supports Cash on Delivery only; the platform does not collect or verify online payments.
+- Shipping charges and courier integrations are not included.
+- Seller status updates are operational records, not proof of courier pickup or delivery.
+- Price and stock are entered by the artisan. AI listing fields are editable suggestions; image analysis does not verify authenticity, GI registration or geographic origin.
+
 ## Free-tier deployment
 
 The repository includes a Render Blueprint at `render.yaml` for the FastAPI backend.
