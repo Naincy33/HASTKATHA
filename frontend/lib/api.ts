@@ -18,6 +18,54 @@ export type User = {
   role: string;
 };
 
+export type ArtisanProfile = {
+  id: number;
+  user_id: number;
+  business_name: string;
+  bio?: string | null;
+  state?: string | null;
+  district?: string | null;
+  phone?: string | null;
+  craft_specialization?: string | null;
+  portfolio_url?: string | null;
+  verification_status: "pending" | "verified" | "rejected" | "demo" | string;
+  rejection_reason?: string | null;
+  submitted_at?: string | null;
+  reviewed_at?: string | null;
+};
+
+export type ArtisanApplication = ArtisanProfile & {
+  applicant_name: string;
+  applicant_email: string;
+};
+
+export type SellerOrderItem = {
+  id: number;
+  product_id: number;
+  product_name: string;
+  quantity: number;
+  price: number;
+  seller_status: string;
+  seller_updated_at?: string | null;
+};
+
+export type SellerOrder = {
+  id: number;
+  created_at: string;
+  status: string;
+  total_amount: number;
+  buyer_name: string;
+  buyer_email: string;
+  shipping_name?: string | null;
+  shipping_phone?: string | null;
+  shipping_address?: string | null;
+  shipping_city?: string | null;
+  shipping_state?: string | null;
+  shipping_pincode?: string | null;
+  payment_method?: string | null;
+  items: SellerOrderItem[];
+};
+
 
 export type LoginResponse = {
   access_token: string;
@@ -36,7 +84,7 @@ export type CheckoutOrderInput = {
   shipping_pincode?: string;
   payment_method: "cod" | "demo";
 };
-export type OrderItem = { id: number; product_id: number; product_name: string; quantity: number; price: number };
+export type OrderItem = { id: number; product_id: number; product_name: string; quantity: number; price: number; seller_status?: string; seller_name?: string };
 export type Order = {
   id: number;
   user_id: number;
@@ -434,7 +482,7 @@ export const api = {
   },
 
 
-  register: (data: { name: string; email: string; password: string; role?: "customer" | "artisan" }) =>
+  register: (data: { name: string; email: string; password: string; role?: "customer" }) =>
     apiFetch<User>("/auth/register", {
       method: "POST",
       body: JSON.stringify({ ...data, role: data.role ?? "customer" }),
@@ -456,9 +504,31 @@ export const api = {
   // ----------------------------------------------------------
 
   getMe: () =>
-    apiFetch<User>(
-      "/auth/me"
-    ),
+    apiFetch<User>("/auth/me"),
+
+  applyAsArtisan: (data: {
+    business_name: string;
+    bio?: string;
+    state: string;
+    district: string;
+    phone: string;
+    craft_specialization: string;
+    portfolio_url?: string;
+  }) => apiFetch<ArtisanProfile>("/artisans/apply", {
+    method: "POST",
+    body: JSON.stringify(data),
+  }),
+
+  getMyArtisanProfile: () => apiFetch<ArtisanProfile>("/artisans/me"),
+
+  getArtisanApplications: (status: "pending" | "verified" | "rejected" | "all" = "pending") =>
+    apiFetch<ArtisanApplication[]>(`/artisans/admin/applications?application_status=${status}`),
+
+  reviewArtisanApplication: (artisanId: number, decision: "verified" | "rejected", rejection_reason?: string) =>
+    apiFetch<ArtisanApplication>(`/artisans/${artisanId}/review`, {
+      method: "PATCH",
+      body: JSON.stringify({ decision, rejection_reason }),
+    }),
 
 
   // Keep this for older pages if needed
@@ -647,10 +717,13 @@ export const api = {
   // Seller's products
   // ----------------------------------------------------------
 
-  getMyProducts: () =>
-    apiFetch<Product[]>(
-      "/products/my"
-    ),
+  getMyProducts: () => apiFetch<Product[]>("/products/my"),
+
+  updateProductInventory: (productId: number, data: { price?: number; stock?: number; is_active?: boolean }) =>
+    apiFetch<Product>(`/products/${productId}/inventory`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
 
 
   // ----------------------------------------------------------
@@ -686,6 +759,14 @@ export const api = {
     }),
 
   getOrders: () => apiFetch<Order[]>("/orders/"),
+
+  getSellerOrders: () => apiFetch<SellerOrder[]>("/orders/seller"),
+
+  updateSellerOrderItemStatus: (itemId: number, status: "accepted" | "preparing" | "shipped" | "delivered" | "cancelled") =>
+    apiFetch<{ success: boolean; item_id: number; seller_status: string; order_status: string }>(
+      `/orders/seller/items/${itemId}/status`,
+      { method: "PATCH", body: JSON.stringify({ status }) }
+    ),
 
   // ==========================================================
   // PRODUCT IMAGES
