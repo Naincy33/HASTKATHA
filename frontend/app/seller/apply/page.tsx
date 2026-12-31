@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, BadgeCheck, Clock3, FileText, ShieldCheck } from "lucide-react";
 import { api, type ArtisanProfile } from "@/lib/api";
@@ -60,7 +60,7 @@ export default function ArtisanApplicationPage() {
     }).catch(() => router.replace("/login?next=/seller/apply")).finally(() => setLoading(false));
   }, [router]);
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     if (phone.replace(/\D/g, "").length < 10) {
