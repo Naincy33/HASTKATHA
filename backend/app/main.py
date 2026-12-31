@@ -35,6 +35,12 @@ logger = logging.getLogger("hastkatha.startup")
 def ensure_marketplace_columns() -> None:
     """Apply additive columns for existing databases; safe to run repeatedly."""
     required_columns = {
+        "users": {
+            "password_reset_token_hash": "VARCHAR(64)",
+            "password_reset_expires_at": "TIMESTAMP WITH TIME ZONE",
+            "password_reset_requested_at": "TIMESTAMP WITH TIME ZONE",
+            "token_version": "INTEGER NOT NULL DEFAULT 0",
+        },
         "products": {
             "compare_at_price": "DOUBLE PRECISION",
             "is_demo": "BOOLEAN NOT NULL DEFAULT FALSE",
