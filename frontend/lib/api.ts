@@ -357,6 +357,17 @@ async function apiFetch<T>(
 
   if (!response.ok) {
 
+    // A 401 means the saved bearer token can no longer authenticate the user.
+    // Clear it immediately so navigation and protected pages do not keep
+    // rendering as though the browser still has a signed-in session.
+    if (response.status === 401 && typeof window !== "undefined") {
+      const hadToken = Boolean(localStorage.getItem("hastkatha_token"));
+      localStorage.removeItem("hastkatha_token");
+      if (hadToken) {
+        window.dispatchEvent(new CustomEvent("hastkatha:auth-updated"));
+      }
+    }
+
     let message =
       `API error: ${response.status}`;
 
