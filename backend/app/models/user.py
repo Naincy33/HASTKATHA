@@ -20,3 +20,12 @@ class User(Base):
     is_active = Column(Boolean, default=True)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    # Single-use password recovery state. Only a SHA-256 digest of the emailed
+    # token is stored; the original token is never persisted in the database.
+    password_reset_token_hash = Column(String(64), nullable=True, index=True)
+    password_reset_expires_at = Column(DateTime(timezone=True), nullable=True)
+    password_reset_requested_at = Column(DateTime(timezone=True), nullable=True)
+
+    # Incrementing this invalidates all previously issued access tokens.
+    token_version = Column(Integer, nullable=False, default=0, server_default="0")
