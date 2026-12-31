@@ -10,11 +10,12 @@ from app.services.ai_listing_service import generate_product_listing
 
 router = APIRouter(prefix="/api/ai", tags=["AI Listing"])
 
-ALLOWED_TYPES = {
-    "image/jpeg": (".jpg", lambda data: data.startswith(b"\xff\xd8\xff")),
-    "image/png": (".png", lambda data: data.startswith(b"\x89PNG\r\n\x1a\n")),
-    "image/webp": (".webp", lambda data: data.startswith(b"RIFF") and data[8:12] == b"WEBP"),
+ALLOWED_IMAGE_TYPES = {
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
 }
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
 
 @router.post("/generate-listing")
@@ -22,28 +23,41 @@ async def generate_listing(
     file: UploadFile = File(...),
     current_user: User = Depends(require_artisan),
 ):
-    content_type = file.content_type or ""
-    if content_type not in ALLOWED_TYPES:
-        raise HTTPException(status_code=400, detail="Only JPG, PNG and WEBP images are allowed.")
+    if file.content_type not in ALLOWED_IMAGE_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only JPG, PNG and WEBP images are allowed.",
+        )
 
-    image_bytes = await file.read(10 * 1024 * 1024 + 1)
-    if not image_bytes or len(image_bytes) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Image must be non-empty and 10 MB or smaller.")
+    image_bytes = await file.read(MAX_IMAGE_BYTES + 1)
+    if not image_bytes:
+        raise HTTPException(status_code=400, detail="The uploaded image is empty.")
+    if len(image_bytes) > MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=400, detail="Image must be smaller than 10 MB.")
 
-    extension, signature_check = ALLOWED_TYPES[content_type]
-    if not signature_check(image_bytes):
-        raise HTTPException(status_code=400, detail="The file contents do not match the selected image type.")
+    suffix = ALLOWED_IMAGE_TYPES[file.content_type]
+    if file.content_type == "image/jpeg" and not image_bytes.startswith(b"\xff\xd8\xff"):
+        raise HTTPException(status_code=400, detail="The file is not a valid JPEG image.")
+    if file.content_type == "image/png" and not image_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise HTTPException(status_code=400, detail="The file is not a valid PNG image.")
+    if file.content_type == "image/webp" and not (
+        len(image_bytes) >= 12 and image_bytes[:4] == b"RIFF" and image_bytes[8:12] == b"WEBP"
+    ):
+        raise HTTPException(status_code=400, detail="The file is not a valid WEBP image.")
 
-    temp_path = None
+    temporary_path = None
     try:
-        with tempfile.NamedTemporaryFile(prefix="hastkatha-ai-", suffix=extension, delete=False) as temp:
-            temp.write(image_bytes)
-            temp_path = Path(temp.name)
+        with tempfile.NamedTemporaryFile(prefix="hastkatha-ai-", suffix=suffix, delete=False) as temp_file:
+            temp_file.write(image_bytes)
+            temporary_path = temp_file.name
 
-        listing = generate_product_listing(str(temp_path))
+        listing = generate_product_listing(temporary_path)
         return {"success": True, "data": listing}
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"AI listing generation failed: {str(exc)}") from exc
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="AI listing generation failed. Check the AI service configuration and try again.",
+        ) from exc
     finally:
-        if temp_path and temp_path.exists():
-            temp_path.unlink(missing_ok=True)
+        if temporary_path:
+            Path(temporary_path).unlink(missing_ok=True)
