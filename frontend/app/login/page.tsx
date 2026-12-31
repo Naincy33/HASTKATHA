@@ -24,7 +24,7 @@ export default function LoginPage() {
       const user = await api.getMe();
       const next = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("next") : null;
       if (next && next.startsWith("/") && !next.startsWith("//")) router.push(next);
-      else router.push(user.role === "artisan" ? "/seller" : user.role === "admin" ? "/admin" : "/");
+      else router.push(user.role === "artisan" ? "/seller" : user.role === "admin" ? "/admin/artisans" : "/");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed. Check your credentials.");
