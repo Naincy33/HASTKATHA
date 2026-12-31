@@ -168,10 +168,10 @@ export default function NewProductPage() {
 
     // Check image size
 
-    if (file.size > 10 * 1024 * 1024) {
+    if (file.size > 4 * 1024 * 1024) {
 
       setError(
-        "Image must be smaller than 10 MB."
+        "Image must be smaller than 4 MB."
       );
 
       return;
