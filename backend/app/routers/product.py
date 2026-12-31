@@ -107,7 +107,11 @@ def update_my_product(
     if not product:
         raise HTTPException(status_code=404, detail="Your product was not found.")
 
-    changes = updates.model_dump(exclude_unset=True)
+    changes = {
+        field: value
+        for field, value in updates.model_dump(exclude_unset=True).items()
+        if value is not None
+    }
     if not changes:
         raise HTTPException(status_code=400, detail="Provide a price, stock or listing-status update.")
 
