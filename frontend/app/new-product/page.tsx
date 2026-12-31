@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import {
@@ -23,6 +24,9 @@ import {
 
 
 export default function NewProductPage() {
+
+  const router = useRouter();
+  const [sellerAccessChecked, setSellerAccessChecked] = useState(false);
 
   // ============================================================
   // IMAGE STATE
@@ -113,29 +117,45 @@ export default function NewProductPage() {
   // ============================================================
 
   useEffect(() => {
+    let cancelled = false;
 
-    async function loadCrafts() {
-
-      try {
-
-        const data = await api.getCrafts();
-
-        setCrafts(data);
-
-      } catch (err) {
-
-        console.error(
-          "Could not load crafts:",
-          err
-        );
-
+    async function initialiseSellerListing() {
+      if (!localStorage.getItem("hastkatha_token")) {
+        router.replace("/login?next=/new-product");
+        return;
       }
 
+      try {
+        const user = await api.getMe();
+        if (user.role !== "artisan") {
+          router.replace("/seller");
+          return;
+        }
+
+        const profile = await api.getMyArtisanProfile();
+        if (profile.verification_status !== "verified") {
+          router.replace("/seller");
+          return;
+        }
+
+        const data = await api.getCrafts();
+        if (!cancelled) {
+          setCrafts(data);
+          setSellerAccessChecked(true);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Verified seller access could not be confirmed.");
+          router.replace("/seller");
+        }
+      }
     }
 
-    loadCrafts();
-
-  }, []);
+    void initialiseSellerListing();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
 
   // ============================================================
@@ -592,6 +612,14 @@ export default function NewProductPage() {
   // ============================================================
   // UI
   // ============================================================
+
+  if (!sellerAccessChecked) {
+    return (
+      <main className="min-h-[70vh] bg-[#f7f3e9] px-5 py-20 text-center text-[#778074]">
+        Checking verified seller access…
+      </main>
+    );
+  }
 
   return (
 
