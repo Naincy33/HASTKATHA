@@ -729,3 +729,41 @@ When Cloudinary is not configured, the MVP uses a PostgreSQL-backed image-asset 
 | \`PATCH\` | \`/orders/seller/items/{item_id}/status\` | Product owner |
 
 The current real-order payment method is Cash on Delivery. No online payment gateway, shipping carrier integration, email notification or live tracking provider is configured yet. Demo catalogue requests remain separate from genuine seller orders and never reserve real stock.
+
+
+## Password recovery
+
+The login page includes **Forgot password?** and the following flow:
+
+1. The user enters their account email at \`/forgot-password\`.
+2. The API returns a generic response so it does not reveal whether that email is registered.
+3. If the account exists and mail delivery is configured, HASTKATHA sends a random reset link.
+4. The link opens \`/reset-password\`, expires after 30 minutes and can be used only once.
+5. A successful reset changes the password and increments the user's token version, invalidating previously issued sessions.
+
+### Configure password-reset email on Render
+
+Set \`FRONTEND_BASE_URL=https://hastkatha-nu.vercel.app\` on the backend. Then configure **one** mail provider.
+
+**Resend (recommended)**
+
+- \`RESEND_API_KEY\`: a Resend API key with permission to send mail.
+- \`RESEND_FROM_EMAIL\`: a sender address on a domain verified in Resend, for example \`HASTKATHA <no-reply@your-domain.com>\`.
+
+**SMTP alternative**
+
+- \`SMTP_HOST\`
+- \`SMTP_PORT\` (587 for STARTTLS or 465 for SSL)
+- \`SMTP_USERNAME\`
+- \`SMTP_PASSWORD\`
+- \`SMTP_FROM_EMAIL\`
+- \`SMTP_USE_TLS=true\` (use false only for an SMTP server that does not use STARTTLS; port 465 uses SSL)
+
+Add these values in the Render service Environment page. Keep API keys and SMTP passwords private; never add them to Git or the frontend environment. When no provider is configured, the UI explains that email delivery is unavailable instead of claiming a reset email was sent.
+
+Password recovery routes:
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| \`POST\` | \`/auth/forgot-password\` | Request a one-time reset email |
+| \`POST\` | \`/auth/reset-password\` | Set a new password using the emailed token |
