@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, BadgeCheck, Clock3, Package, Plus, Store } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Clock3, Package, PackageCheck, Plus, Store } from "lucide-react";
 import { api, ArtisanProfile, Product } from "@/lib/api";
 
 export default function SellerDashboard() {
