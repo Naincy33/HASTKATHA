@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft, ImagePlus, Sparkles, X, CheckCircle2, Loader2,
@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { API_URL, api, type AIListing, type Craft } from "@/lib/api";
 
-const fieldStyle: React.CSSProperties = {
+const fieldStyle: CSSProperties = {
   width: "100%",
   border: "1px solid #d8d2c4",
   borderRadius: 12,
