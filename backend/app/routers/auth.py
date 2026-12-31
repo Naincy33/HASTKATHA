@@ -88,7 +88,7 @@ def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
         db.commit()
         db.refresh(user)
 
-    token = create_access_token({"sub": str(user.id), "role": user.role})
+    token = create_access_token({"sub": str(user.id), "role": user.role, "ver": user.token_version or 0})
     return {"access_token": token, "token_type": "bearer"}
 
 
