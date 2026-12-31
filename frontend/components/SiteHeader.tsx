@@ -52,7 +52,7 @@ export default function SiteHeader() {
           <Link href="/crafts" className={linkClass("/crafts")}>Discover crafts</Link>
           <Link href="/products" className={linkClass("/products")}>Marketplace</Link>
           {loggedIn && <Link href="/orders" className={linkClass("/orders")}>My orders</Link>}
-          <Link href="/seller" className="site-nav-link">Sell with us</Link>
+          <Link href="/seller/apply" className="site-nav-link">Sell with us</Link>
           {loggedIn ? <button className="site-nav-login" onClick={logout}>Sign out</button> : <Link href="/login" className="site-nav-login"><UserRound size={15} /> Sign in</Link>}
         </nav>
         <div className="site-header-actions">
