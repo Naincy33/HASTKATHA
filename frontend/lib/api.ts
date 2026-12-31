@@ -103,6 +103,54 @@ export type Order = {
   items?: OrderItem[];
 };
 
+export type ArtisanProfile = {
+  id: number;
+  user_id: number;
+  business_name: string;
+  bio?: string | null;
+  state?: string | null;
+  district?: string | null;
+  phone?: string | null;
+  craft_specialization?: string | null;
+  portfolio_url?: string | null;
+  verification_status: "pending" | "verified" | "rejected" | string;
+  rejection_reason?: string | null;
+  submitted_at?: string | null;
+  reviewed_at?: string | null;
+};
+
+export type ArtisanApplication = ArtisanProfile & {
+  applicant_name: string;
+  applicant_email: string;
+};
+
+export type SellerOrderItemStatus = "awaiting_acceptance" | "accepted" | "rejected" | "processing" | "shipped" | "delivered";
+export type SellerOrderItem = {
+  id: number;
+  product_id: number;
+  product_name: string;
+  quantity: number;
+  price: number;
+  seller_status: SellerOrderItemStatus;
+  seller_updated_at?: string | null;
+};
+export type SellerOrder = {
+  id: number;
+  created_at?: string;
+  status: string;
+  customer_name: string;
+  customer_email: string;
+  shipping_name?: string | null;
+  shipping_phone?: string | null;
+  shipping_address?: string | null;
+  shipping_city?: string | null;
+  shipping_state?: string | null;
+  shipping_pincode?: string | null;
+  payment_method?: string | null;
+  seller_total: number;
+  items: SellerOrderItem[];
+};
+
 
 // ============================================================
 // AI LISTING TYPES
@@ -274,6 +322,7 @@ export type ProductImageUploadResult = {
   filename: string;
   image_url: string;
   message: string;
+  storage?: "cloudinary" | "local";
 };
 
 
@@ -751,6 +800,15 @@ export const api = {
       }
     ),
 
+  updateProductInventory: (productId: number, updates: {
+    price?: number;
+    stock?: number;
+    is_active?: boolean;
+  }) => apiFetch<Product>("/products/" + productId + "/inventory", {
+    method: "PATCH",
+    body: JSON.stringify(updates),
+  }),
+
 
   createOrder: (data: CheckoutOrderInput) =>
     apiFetch<Order>("/orders/", {
@@ -759,6 +817,43 @@ export const api = {
     }),
 
   getOrders: () => apiFetch<Order[]>("/orders/"),
+
+  getSellerOrders: () => apiFetch<SellerOrder[]>("/orders/seller"),
+
+  updateSellerOrderItemStatus: (itemId: number, status: SellerOrderItemStatus) =>
+    apiFetch<{ id: number; seller_status: SellerOrderItemStatus }>(
+      "/orders/items/" + itemId + "/seller-status",
+      { method: "PATCH", body: JSON.stringify({ status }) }
+    ),
+
+  applyToSell: (data: {
+    business_name: string;
+    bio?: string;
+    state: string;
+    district: string;
+    phone: string;
+    craft_specialization: string;
+    portfolio_url?: string;
+  }) => apiFetch<ArtisanProfile>("/artisans/apply", {
+    method: "POST",
+    body: JSON.stringify(data),
+  }),
+
+  getMyArtisanProfile: () => apiFetch<ArtisanProfile>("/artisans/me"),
+
+  getArtisanApplications: (applicationStatus: "pending" | "verified" | "rejected" | "all" = "pending") =>
+    apiFetch<ArtisanApplication[]>(
+      "/artisans/admin/applications?application_status=" + encodeURIComponent(applicationStatus)
+    ),
+
+  reviewArtisanApplication: (
+    artisanId: number,
+    decision: "verified" | "rejected",
+    rejection_reason?: string
+  ) => apiFetch<ArtisanApplication>("/artisans/" + artisanId + "/review", {
+    method: "PATCH",
+    body: JSON.stringify({ decision, rejection_reason }),
+  }),
 
   getSellerOrders: () => apiFetch<SellerOrder[]>("/orders/seller"),
 
