@@ -23,7 +23,7 @@ def register(user_data: RegisterRequest, db: Session = Depends(get_db)):
         name=user_data.name.strip(),
         email=normalized_email,
         password_hash=hash_password(user_data.password),
-        role=user_data.role,
+        role="customer",
         is_active=True,
     )
     db.add(user)
@@ -37,10 +37,7 @@ def login(login_data: LoginRequest, db: Session = Depends(get_db)):
     normalized_email = str(login_data.email).strip().lower()
     user = db.query(User).filter(User.email == normalized_email).first()
     if not user or not verify_password(login_data.password, user.password_hash):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password",
-        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User account is inactive")
 
@@ -52,15 +49,10 @@ def login(login_data: LoginRequest, db: Session = Depends(get_db)):
 def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
     if not settings.GOOGLE_CLIENT_ID:
         raise HTTPException(status_code=503, detail="Google sign-in is not configured on this server")
-
     try:
         from google.auth.transport import requests as google_requests
         from google.oauth2 import id_token
-        identity = id_token.verify_oauth2_token(
-            payload.credential,
-            google_requests.Request(),
-            settings.GOOGLE_CLIENT_ID,
-        )
+        identity = id_token.verify_oauth2_token(payload.credential, google_requests.Request(), settings.GOOGLE_CLIENT_ID)
     except Exception:
         raise HTTPException(status_code=401, detail="Google credential is invalid or expired")
 
@@ -71,10 +63,7 @@ def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == email).first()
     if user and not user.is_active:
         raise HTTPException(status_code=403, detail="User account is inactive")
-
     if not user:
-        # Google verified the identity; generate a non-login password value
-        # because this project currently stores a non-null password_hash.
         import secrets
         user = User(
             name=(identity.get("name") or email.split("@")[0])[:100],
