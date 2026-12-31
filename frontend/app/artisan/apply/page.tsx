@@ -1,10 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Clock3, Leaf, Store } from "lucide-react";
-import { api, ArtisanProfile } from "@/lib/api";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BadgeCheck,
+  Clock3,
+  Leaf,
+  ShieldCheck,
+  Store,
+} from "lucide-react";
+import { api, type ArtisanProfile } from "@/lib/api";
+
+function isAuthenticationError(error: unknown) {
+  const message = error instanceof Error ? error.message.toLowerCase() : "";
+  return message.includes("invalid or expired")
+    || message.includes("unauthorized")
+    || message.includes("401");
+}
 
 export default function ArtisanApplyPage() {
   const router = useRouter();
@@ -23,44 +38,81 @@ export default function ArtisanApplyPage() {
 
   useEffect(() => {
     let cancelled = false;
+
     async function load() {
       if (!localStorage.getItem("hastkatha_token")) {
         router.replace("/login?next=/artisan/apply");
         return;
       }
+
       try {
         const user = await api.getMe();
-        if (user.role === "admin") { router.replace("/admin/artisans"); return; }
-        if (user.role === "artisan") { router.replace("/seller"); return; }
+        if (cancelled) return;
+
+        if (user.role === "admin") {
+          router.replace("/admin/artisans");
+          return;
+        }
+        if (user.role === "artisan") {
+          router.replace("/seller");
+          return;
+        }
+
         try {
           const current = await api.getMyArtisanProfile();
-          if (!cancelled) {
-            setProfile(current);
-            setBusinessName(current.business_name || "");
-            setSpecialization(current.craft_specialization || "");
-            setBio(current.bio || "");
-            setPhone(current.phone || "");
-            setState(current.state || "");
-            setDistrict(current.district || "");
-            setPortfolioUrl(current.portfolio_url || "");
+          if (cancelled) return;
+
+          setProfile(current);
+          setBusinessName(current.business_name || "");
+          setSpecialization(current.craft_specialization || "");
+          setBio(current.bio || "");
+          setPhone(current.phone || "");
+          setState(current.state || "");
+          setDistrict(current.district || "");
+          setPortfolioUrl(current.portfolio_url || "");
+        } catch (profileError) {
+          // A 404 means this is a first-time applicant. Any other error is real.
+          const message = profileError instanceof Error ? profileError.message.toLowerCase() : "";
+          if (!message.includes("not found") && !message.includes("404")) {
+            throw profileError;
           }
-        } catch {
-          // A first-time applicant has no profile yet.
         }
-      } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Unable to load your account.");
+      } catch (loadError) {
+        if (cancelled) return;
+
+        if (isAuthenticationError(loadError)) {
+          api.logout();
+          window.dispatchEvent(new CustomEvent("hastkatha:auth-updated"));
+          router.replace("/login?next=/artisan/apply");
+          return;
+        }
+
+        setError(loadError instanceof Error ? loadError.message : "Unable to load your account.");
       } finally {
         if (!cancelled) setLoading(false);
       }
     }
+
     void load();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setSuccess("");
+
+    if (phone.replace(/\D/g, "").length < 10) {
+      setError("Please enter a valid contact number with at least 10 digits.");
+      return;
+    }
+    if (bio.trim().length < 20) {
+      setError("Please tell us a little more about your craft (at least 20 characters).");
+      return;
+    }
+
     setSubmitting(true);
     try {
       const result = await api.applyAsArtisan({
@@ -72,83 +124,159 @@ export default function ArtisanApplyPage() {
         district: district.trim(),
         portfolio_url: portfolioUrl.trim() || undefined,
       });
+
       setProfile(result);
       setSuccess("Your artisan application has been submitted for review.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not submit your application.");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (submitError) {
+      if (isAuthenticationError(submitError)) {
+        api.logout();
+        window.dispatchEvent(new CustomEvent("hastkatha:auth-updated"));
+        router.replace("/login?next=/artisan/apply");
+        return;
+      }
+      setError(submitError instanceof Error ? submitError.message : "Could not submit your application.");
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (loading) return <main className="min-h-[70vh] bg-[#f7f3e9] px-5 py-20 text-center text-[#667064]">Loading your seller application…</main>;
-
-  if (profile?.verification_status === "pending") {
+  if (loading) {
     return (
-      <main className="min-h-[75vh] bg-[#f7f3e9] px-5 py-16 text-[#202720]">
-        <div className="mx-auto max-w-3xl rounded-[30px] border border-[#e4dccd] bg-[#fffdf8] p-8 md:p-12">
-          <div className="mb-5 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f6eddd] text-[#9c6843]"><Clock3 size={27} /></div>
-          <p className="text-xs font-extrabold tracking-[.2em] text-[#a9523c]">ARTISAN APPLICATION</p>
-          <h1 className="mt-3 font-serif text-4xl">Your story is <i>under review.</i></h1>
-          <p className="mt-4 leading-7 text-[#70786f]">Thank you for applying to sell with HASTKATHA. Our team will review your business and craft details before enabling your seller dashboard.</p>
-          <div className="mt-7 rounded-2xl bg-[#f2f3eb] p-5 text-sm leading-7">
-            <strong>{profile.business_name}</strong><br />
-            {profile.craft_specialization} · {profile.district}, {profile.state}<br />
-            <span className="font-semibold text-[#987047]">Status: Pending verification</span>
-          </div>
-          <Link href="/" className="mt-7 inline-flex items-center gap-2 text-sm font-bold text-[#a9523c]"><ArrowLeft size={16} /> Back home</Link>
+      <main className="artisan-apply artisan-apply--loading">
+        <div className="artisan-apply__loader" role="status">
+          <span className="artisan-apply__loader-mark">ह</span>
+          <p>Preparing your artisan application…</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (profile?.verification_status === "pending" || success) {
+    return (
+      <main className="artisan-apply">
+        <div className="artisan-apply__container">
+          <Link href="/" className="artisan-apply__back"><ArrowLeft size={16} /> Back home</Link>
+          <section className="artisan-apply__state-card">
+            <div className="artisan-apply__state-icon"><Clock3 size={27} /></div>
+            <p className="artisan-apply__eyebrow">ARTISAN APPLICATION</p>
+            <h1>Your story is <i>under review.</i></h1>
+            <p className="artisan-apply__state-copy">
+              {success || "Thank you for applying to sell with HASTKATHA. Our team will review your business and craft details before enabling your seller dashboard."}
+            </p>
+            <div className="artisan-apply__summary">
+              <strong>{profile?.business_name || businessName}</strong>
+              <span>{profile?.craft_specialization || specialization} · {profile?.district || district}, {profile?.state || state}</span>
+              <em><BadgeCheck size={15} /> Pending verification</em>
+            </div>
+            <Link href="/" className="artisan-apply__secondary-link">Continue exploring <ArrowRight size={16} /></Link>
+          </section>
         </div>
       </main>
     );
   }
 
   return (
-    <main className="min-h-[80vh] bg-[#f7f3e9] px-5 py-10 text-[#202720] md:py-16">
-      <div className="mx-auto max-w-4xl">
-        <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold text-[#687064]"><ArrowLeft size={16} /> Back home</Link>
-        <div className="mb-8 mt-10">
-          <div className="mb-4 inline-flex items-center gap-2 text-xs font-extrabold tracking-[.2em] text-[#a9523c]"><Leaf size={15} /> JOIN THE HASTKATHA COMMUNITY</div>
-          <h1 className="font-serif text-5xl leading-[1.03] md:text-6xl">Your craft deserves<br /><i className="text-[#b45c43]">a wider audience.</i></h1>
-          <p className="mt-5 max-w-2xl leading-7 text-[#70786f]">Tell us about your craft and your business. An administrator reviews each application before seller access is enabled. You do not need to upload Aadhaar, PAN or other sensitive identity documents here.</p>
+    <main className="artisan-apply">
+      <div className="artisan-apply__container">
+        <div className="artisan-apply__topline">
+          <Link href="/" className="artisan-apply__back"><ArrowLeft size={16} /> Back home</Link>
+          <span className="artisan-apply__top-note"><ShieldCheck size={15} /> VERIFIED SELLERS, HUMAN REVIEW</span>
         </div>
+
+        <section className="artisan-apply__hero">
+          <div className="artisan-apply__hero-copy">
+            <p className="artisan-apply__eyebrow"><Leaf size={15} /> JOIN THE HASTKATHA COMMUNITY</p>
+            <h1>Your craft deserves<br /><i>a wider audience.</i></h1>
+            <p className="artisan-apply__intro">
+              Tell us about your craft and your business. We’ll help bring your handmade work to people who value the story behind it.
+            </p>
+          </div>
+          <aside className="artisan-apply__promise">
+            <span className="artisan-apply__promise-icon"><Store size={22} /></span>
+            <p className="artisan-apply__promise-kicker">A SIMPLE, FAIR PROCESS</p>
+            <h2>Your craft stays yours. We make the digital part easier.</h2>
+            <p>Applications are reviewed by the HASTKATHA team before seller tools are enabled.</p>
+            <div className="artisan-apply__promise-foot"><BadgeCheck size={16} /> No Aadhaar or PAN upload required</div>
+          </aside>
+        </section>
+
         {profile?.verification_status === "rejected" && (
-          <div className="mb-5 rounded-2xl border border-[#ecd7c9] bg-[#fbede5] p-5 text-sm text-[#7e4e3a]">
+          <div className="artisan-apply__notice artisan-apply__notice--warning" role="status">
             <strong>Your previous application needs an update.</strong>
-            <p className="mt-1">{profile.rejection_reason || "Please review your details and submit an updated application."}</p>
+            <p>{profile.rejection_reason || "Please review your details and submit an updated application."}</p>
           </div>
         )}
-        {success && <div role="status" className="mb-5 rounded-xl bg-[#e8f0e4] p-4 text-sm font-semibold text-[#42613e]">{success}</div>}
-        {error && <div role="alert" className="mb-5 rounded-xl bg-[#fff0ed] p-4 text-sm text-[#a33d2c]">{error}</div>}
-        <form onSubmit={submit} className="rounded-[28px] border border-[#e4dccd] bg-[#fffdf8] p-6 shadow-sm md:p-9">
-          <div className="mb-7 flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e8eee2] text-[#53694d]"><Store size={21} /></span><div><h2 className="font-serif text-2xl">Your artisan profile</h2><p className="text-xs text-[#858b80]">All starred fields are required for review.</p></div></div>
-          <div className="grid gap-5 md:grid-cols-2">
-            <label className="text-sm font-bold">Business / artisan name *
-              <input required minLength={2} maxLength={150} value={businessName} onChange={e => setBusinessName(e.target.value)} className="mt-2 w-full rounded-xl border border-[#ded8cc] bg-white px-4 py-3 font-normal outline-none focus:border-[#8c9c7c]" placeholder="e.g. Kutch Handloom Studio" />
+        {error && (
+          <div className="artisan-apply__notice artisan-apply__notice--error" role="alert">
+            <strong>We couldn’t submit your application.</strong>
+            <p>{error}</p>
+          </div>
+        )}
+
+        <form onSubmit={submit} className="artisan-apply__form">
+          <div className="artisan-apply__form-heading">
+            <span className="artisan-apply__form-icon"><Store size={21} /></span>
+            <div>
+              <p className="artisan-apply__form-step">YOUR FIRST STEP</p>
+              <h2>Your artisan profile</h2>
+              <p>Share a few details so we can get to know you and your work.</p>
+            </div>
+          </div>
+
+          <div className="artisan-apply__fields">
+            <label className="artisan-apply__field">
+              <span>Business / artisan name <b>*</b></span>
+              <input required minLength={2} maxLength={150} value={businessName} onChange={(event) => setBusinessName(event.target.value)} placeholder="e.g. Kutch Handloom Studio" autoComplete="organization" />
             </label>
-            <label className="text-sm font-bold">Craft specialization *
-              <input required minLength={2} maxLength={150} value={specialization} onChange={e => setSpecialization(e.target.value)} className="mt-2 w-full rounded-xl border border-[#ded8cc] bg-white px-4 py-3 font-normal outline-none focus:border-[#8c9c7c]" placeholder="e.g. Ajrakh block printing" />
+
+            <label className="artisan-apply__field">
+              <span>Craft specialization <b>*</b></span>
+              <input required minLength={2} maxLength={150} value={specialization} onChange={(event) => setSpecialization(event.target.value)} placeholder="e.g. Ajrakh block printing" />
             </label>
-            <label className="text-sm font-bold">Contact phone *
-              <input required minLength={10} maxLength={20} value={phone} onChange={e => setPhone(e.target.value)} className="mt-2 w-full rounded-xl border border-[#ded8cc] bg-white px-4 py-3 font-normal outline-none focus:border-[#8c9c7c]" placeholder="Phone number" />
+
+            <label className="artisan-apply__field">
+              <span>Contact phone <b>*</b></span>
+              <input required type="tel" minLength={10} maxLength={20} value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+91 98765 43210" autoComplete="tel" inputMode="tel" />
             </label>
-            <label className="text-sm font-bold">State *
-              <input required minLength={2} maxLength={100} value={state} onChange={e => setState(e.target.value)} className="mt-2 w-full rounded-xl border border-[#ded8cc] bg-white px-4 py-3 font-normal outline-none focus:border-[#8c9c7c]" placeholder="State" />
+
+            <label className="artisan-apply__field">
+              <span>State <b>*</b></span>
+              <input required minLength={2} maxLength={100} value={state} onChange={(event) => setState(event.target.value)} placeholder="e.g. Gujarat" autoComplete="address-level1" />
             </label>
-            <label className="text-sm font-bold">District / city *
-              <input required minLength={2} maxLength={100} value={district} onChange={e => setDistrict(e.target.value)} className="mt-2 w-full rounded-xl border border-[#ded8cc] bg-white px-4 py-3 font-normal outline-none focus:border-[#8c9c7c]" placeholder="District or city" />
+
+            <label className="artisan-apply__field">
+              <span>District / city <b>*</b></span>
+              <input required minLength={2} maxLength={100} value={district} onChange={(event) => setDistrict(event.target.value)} placeholder="e.g. Bhuj" autoComplete="address-level2" />
             </label>
-            <label className="text-sm font-bold">Portfolio / public work link
-              <input type="url" value={portfolioUrl} onChange={e => setPortfolioUrl(e.target.value)} className="mt-2 w-full rounded-xl border border-[#ded8d8] bg-white px-4 py-3 font-normal outline-none focus:border-[#8c9c7c]" placeholder="https://…" />
+
+            <label className="artisan-apply__field">
+              <span>Portfolio / public work link <small>OPTIONAL</small></span>
+              <input type="url" value={portfolioUrl} onChange={(event) => setPortfolioUrl(event.target.value)} placeholder="https://your-work.example" autoComplete="url" />
             </label>
-            <label className="text-sm font-bold md:col-span-2">Tell us about your craft *
-              <textarea required minLength={20} maxLength={2000} rows={5} value={bio} onChange={e => setBio(e.target.value)} className="mt-2 w-full resize-y rounded-xl border border-[#ded8cc] bg-white px-4 py-3 font-normal outline-none focus:border-[#8c9c7c]" placeholder="How is it made? What materials and techniques do you use? How long has your family or community practised it?" />
+
+            <label className="artisan-apply__field artisan-apply__field--wide">
+              <span>Tell us about your craft <b>*</b></span>
+              <textarea required minLength={20} maxLength={2000} rows={5} value={bio} onChange={(event) => setBio(event.target.value)} placeholder="How is it made? What materials and techniques do you use? How long has your family or community practised it?" />
+              <small className="artisan-apply__field-hint">A few sentences about your process, materials and experience are enough.</small>
             </label>
           </div>
-          <div className="mt-6 rounded-xl bg-[#f2f3eb] p-4 text-xs leading-6 text-[#70786f]">Submitting this application does not automatically grant seller access. HASTKATHA will review your details first. Never share passwords, bank PINs or one-time codes.</div>
-          <button disabled={submitting} className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#202720] px-6 py-4 text-sm font-bold text-white disabled:opacity-60 md:w-auto">
-            {submitting ? "Submitting application…" : profile?.verification_status === "rejected" ? "Resubmit application" : "Submit artisan application"} <ArrowRight size={17} />
-          </button>
+
+          <div className="artisan-apply__privacy-note">
+            <ShieldCheck size={18} />
+            <p><strong>Your information stays protected.</strong> An administrator reviews your details before seller access is enabled. You do not need to upload Aadhaar, PAN, bank PINs or one-time codes.</p>
+          </div>
+
+          <div className="artisan-apply__form-footer">
+            <p>Fields marked <b>*</b> are required.</p>
+            <button type="submit" disabled={submitting}>
+              {submitting ? "Submitting application…" : profile?.verification_status === "rejected" ? "Resubmit application" : "Submit artisan application"}
+              {submitting ? <span className="artisan-apply__button-spinner" /> : <ArrowRight size={17} />}
+            </button>
+          </div>
         </form>
+
+        <p className="artisan-apply__bottom-note">DISCOVER <span>·</span> EMPOWER <span>·</span> PRESERVE</p>
       </div>
     </main>
   );
