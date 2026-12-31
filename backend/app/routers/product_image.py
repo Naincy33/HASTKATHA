@@ -8,6 +8,7 @@ from app.dependencies import require_artisan
 from app.models.artisan import Artisan
 from app.models.product import Product
 from app.models.product_image import ProductImage
+from app.models.uploaded_asset import UploadedAsset
 from app.models.user import User
 from app.schemas.product_image import ProductImageCreate, ProductImageResponse
 
@@ -34,7 +35,17 @@ def create_product_image(
         raise HTTPException(status_code=404, detail="Your product was not found.")
 
     parsed = urlparse(image_data.image_url)
-    if parsed.scheme != "https" or parsed.hostname != "res.cloudinary.com":
+    if image_data.image_url.startswith("/upload/assets/"):
+        asset_id = image_data.image_url.rsplit("/", 1)[-1]
+        asset = db.query(UploadedAsset).filter(
+            UploadedAsset.id == asset_id,
+            UploadedAsset.user_id == current_user.id,
+        ).first()
+        if not asset:
+            raise HTTPException(status_code=400, detail="The uploaded image was not found or does not belong to this seller.")
+    elif parsed.scheme == "https" and parsed.hostname == "res.cloudinary.com":
+        pass
+    else:
         raise HTTPException(status_code=400, detail="Use an image uploaded to HASTKATHA's verified image storage.")
 
     if image_data.is_primary:
