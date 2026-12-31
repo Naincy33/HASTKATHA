@@ -20,6 +20,10 @@ class OrderCreate(BaseModel):
     payment_method: Literal["cod", "demo"] = "cod"
 
 
+class SellerOrderItemStatusUpdate(BaseModel):
+    status: Literal["accepted", "rejected", "processing", "shipped", "delivered"]
+
+
 class OrderItemResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -29,7 +33,6 @@ class OrderItemResponse(BaseModel):
     price: float
     product_name: str
     seller_status: str = "awaiting_acceptance"
-    seller_name: str | None = None
 
 
 class OrderResponse(BaseModel):
