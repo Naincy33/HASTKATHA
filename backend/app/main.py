@@ -63,10 +63,6 @@ def ensure_marketplace_columns() -> None:
             "reviewed_at": "TIMESTAMP WITH TIME ZONE",
             "reviewed_by": "INTEGER REFERENCES users(id)",
         },
-        "order_items": {
-            "seller_status": "VARCHAR(40) NOT NULL DEFAULT 'awaiting_acceptance'",
-            "seller_updated_at": "TIMESTAMP WITH TIME ZONE",
-        },
     }
 
     inspector = inspect(engine)
