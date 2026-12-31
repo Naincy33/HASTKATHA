@@ -72,6 +72,11 @@ export type LoginResponse = {
   token_type: string;
 };
 
+export type PasswordResetRequestResponse = {
+  message: string;
+  email_delivery_configured: boolean;
+};
+
 export type OrderItemInput = { product_id: number; quantity: number };
 export type CheckoutOrderInput = {
   items: OrderItemInput[];
@@ -516,6 +521,18 @@ export const api = {
 
   getMe: () =>
     apiFetch<User>("/auth/me"),
+
+  requestPasswordReset: (email: string) =>
+    apiFetch<PasswordResetRequestResponse>("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+
+  resetPassword: (token: string, new_password: string) =>
+    apiFetch<{ message: string }>("/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token, new_password }),
+    }),
 
   applyAsArtisan: (data: {
     business_name: string;
