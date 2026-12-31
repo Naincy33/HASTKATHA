@@ -688,3 +688,44 @@ Optional model features are isolated so they do not inflate the marketplace serv
 - `backend/requirements-rag.txt`: ChromaDB and SentenceTransformers for semantic retrieval. This pulls a much larger PyTorch stack and is not recommended on the 512 MB Render free instance.
 
 To enable those features in a suitable local or upgraded deployment, install the corresponding optional file in addition to the core requirements. On the free deployment, marketplace and core API routes remain the priority; optional ML/RAG endpoints may be unavailable until their dependencies are installed.
+
+
+## Artisan onboarding, verification and seller orders
+
+The production seller workflow is implemented as a gated flow:
+
+1. A signed-in customer submits an artisan application through \`/artisan/apply\`.
+2. The application is stored with \`verification_status=pending\`. Public signup cannot assign the artisan or admin role.
+3. An admin reviews applications in \`/admin/artisans\` and approves or rejects them with feedback.
+4. Approval changes the account role to \`artisan\`; seller APIs independently verify both the role and the artisan profile status.
+5. Verified artisans upload a product photo, request an AI-generated listing draft, edit its name/description/material/craft, set price and stock, and publish.
+6. A product stays unpublished until its own uploaded image is attached. Public catalogue queries only return demo products or products belonging to active, verified sellers.
+7. Customers can place Cash-on-Delivery orders for real seller products. Orders are saved in PostgreSQL, stock is reserved, and each seller sees only their own order items at \`/seller/orders\`.
+8. Sellers move their items through \`awaiting_acceptance → accepted → preparing → shipped → delivered\`. Declining/cancelling a seller item restores its stock. Customers see seller and fulfilment status in \`/orders\`.
+
+### Persistent product-image storage
+
+The backend supports signed Cloudinary uploads when all three optional secrets are configured:
+
+- \`CLOUDINARY_CLOUD_NAME\`
+- \`CLOUDINARY_API_KEY\`
+- \`CLOUDINARY_API_SECRET\`
+
+When Cloudinary is not configured, the MVP uses a PostgreSQL-backed image-asset table so uploaded files survive Render restarts. The database fallback limits product images to 4 MB. For a larger public catalogue, configure Cloudinary rather than storing large binary files in the free database.
+
+### Seller and admin API routes
+
+| Method | Endpoint | Access |
+|---|---|---|
+| \`POST\` | \`/artisans/apply\` | Signed-in customer |
+| \`GET\` | \`/artisans/me\` | Signed-in user |
+| \`GET\` | \`/artisans/admin/applications?application_status=pending\` | Admin |
+| \`PATCH\` | \`/artisans/{artisan_id}/review\` | Admin |
+| \`POST\` | \`/upload/product-image\` | Verified artisan |
+| \`POST\` | \`/api/ai/generate-listing\` | Verified artisan |
+| \`POST\` | \`/products/\` | Verified artisan |
+| \`PATCH\` | \`/products/{product_id}/inventory\` | Product owner |
+| \`GET\` | \`/orders/seller\` | Verified artisan |
+| \`PATCH\` | \`/orders/seller/items/{item_id}/status\` | Product owner |
+
+The current real-order payment method is Cash on Delivery. No online payment gateway, shipping carrier integration, email notification or live tracking provider is configured yet. Demo catalogue requests remain separate from genuine seller orders and never reserve real stock.
