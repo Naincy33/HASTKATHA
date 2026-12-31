@@ -48,6 +48,7 @@ export default function LoginPage() {
           <form className="auth-form" onSubmit={handleLogin}>
             <label>Email address<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email" /></label>
             <label>Password<span className="auth-password"><input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" required autoComplete="current-password" /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></span></label>
+            <div className="auth-forgot-row"><Link href="/forgot-password">Forgot password?</Link></div>
             {error && <div className="auth-error" role="alert">{error}</div>}
             <button className="auth-submit" type="submit" disabled={loading}>{loading ? "Signing in…" : "Sign in"} <ArrowRight size={17} /></button>
           </form>
