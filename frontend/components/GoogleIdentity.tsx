@@ -40,7 +40,7 @@ export default function GoogleIdentity() {
             const user = await api.getMe();
             const next = new URLSearchParams(window.location.search).get("next");
             if (next && next.startsWith("/") && !next.startsWith("//")) router.push(next);
-            else router.push(user.role === "artisan" ? "/seller" : user.role === "admin" ? "/admin" : "/");
+            else router.push(user.role === "artisan" ? "/seller" : user.role === "admin" ? "/admin/artisans" : "/");
             router.refresh();
           } catch (err) {
             setError(err instanceof Error ? err.message : "Google sign-in failed.");
