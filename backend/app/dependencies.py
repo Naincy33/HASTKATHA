@@ -59,6 +59,6 @@ def require_artisan(
 
 def require_customer(current_user: User = Depends(get_current_user)) -> User:
     # The platform owner/admin may also test the buyer checkout journey.
-    if current_user.role not in {"customer", "admin"}:
-        raise HTTPException(status_code=403, detail="Customer access required")
+    if current_user.role not in {"customer", "admin", "artisan"}:
+        raise HTTPException(status_code=403, detail="Buyer access required")
     return current_user
