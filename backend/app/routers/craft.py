@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 
 from app.models.product import Product
+from app.models.artisan import Artisan
 
 from app.database import get_db
 from app.dependencies import get_current_user
@@ -194,9 +195,19 @@ def get_craft_details(
 
     products = (
         db.query(Product)
+        .join(Artisan, Artisan.id == Product.artisan_id)
+        .join(User, User.id == Artisan.user_id)
         .filter(
             Product.craft_id == craft_id,
-            Product.is_active == True
+            Product.is_active.is_(True),
+            (
+                Product.is_demo.is_(True)
+                | (
+                    (Artisan.verification_status == "verified")
+                    & (User.role == "artisan")
+                    & (User.is_active.is_(True))
+                )
+            ),
         )
         .all()
     )
