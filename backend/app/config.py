@@ -9,6 +9,11 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_ID: str | None = None
     FRONTEND_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
 
+    # Persistent product image storage. Render's local filesystem is ephemeral.
+    CLOUDINARY_CLOUD_NAME: str | None = None
+    CLOUDINARY_API_KEY: str | None = None
+    CLOUDINARY_API_SECRET: str | None = None
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
