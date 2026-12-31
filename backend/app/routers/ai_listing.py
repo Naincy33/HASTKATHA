@@ -1,134 +1,49 @@
+import tempfile
 from pathlib import Path
 
-from fastapi import (
-    APIRouter,
-    UploadFile,
-    File,
-    HTTPException,
-    status,
-)
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 
-from app.services.ai_listing_service import (
-    generate_product_listing,
-)
+from app.dependencies import require_artisan
+from app.models.user import User
+from app.services.ai_listing_service import generate_product_listing
 
 
-router = APIRouter(
-    prefix="/api/ai",
-    tags=["AI Listing"],
-)
+router = APIRouter(prefix="/api/ai", tags=["AI Listing"])
 
+ALLOWED_TYPES = {
+    "image/jpeg": (".jpg", lambda data: data.startswith(b"\xff\xd8\xff")),
+    "image/png": (".png", lambda data: data.startswith(b"\x89PNG\r\n\x1a\n")),
+    "image/webp": (".webp", lambda data: data.startswith(b"RIFF") and data[8:12] == b"WEBP"),
+}
 
-# ============================================================
-# GENERATE PRODUCT LISTING
-# ============================================================
 
 @router.post("/generate-listing")
 async def generate_listing(
-    file: UploadFile = File(...)
+    file: UploadFile = File(...),
+    current_user: User = Depends(require_artisan),
 ):
+    content_type = file.content_type or ""
+    if content_type not in ALLOWED_TYPES:
+        raise HTTPException(status_code=400, detail="Only JPG, PNG and WEBP images are allowed.")
 
-    # --------------------------------------------------------
-    # Validate file
-    # --------------------------------------------------------
+    image_bytes = await file.read(10 * 1024 * 1024 + 1)
+    if not image_bytes or len(image_bytes) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Image must be non-empty and 10 MB or smaller.")
 
-    if not file.content_type:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="File type missing",
-        )
+    extension, signature_check = ALLOWED_TYPES[content_type]
+    if not signature_check(image_bytes):
+        raise HTTPException(status_code=400, detail="The file contents do not match the selected image type.")
 
-    if not file.content_type.startswith(
-        "image/"
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only image files are allowed",
-        )
-
-    # --------------------------------------------------------
-    # Read image
-    # --------------------------------------------------------
-
-    image_bytes = await file.read()
-
-    # 10 MB limit
-    if len(image_bytes) > 10 * 1024 * 1024:
-
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Image must be smaller than 10 MB",
-        )
-
-    # --------------------------------------------------------
-    # Temporary directory
-    # --------------------------------------------------------
-
-    project_root = Path(
-        __file__
-    ).resolve().parents[2]
-
-    temp_dir = (
-        project_root
-        / "uploads"
-        / "ai_temp"
-    )
-
-    temp_dir.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    # --------------------------------------------------------
-    # Safe filename
-    # --------------------------------------------------------
-
-    filename = Path(
-        file.filename or "product.jpg"
-    ).name
-
-    temp_path = (
-        temp_dir
-        / filename
-    )
-
-    # --------------------------------------------------------
-    # Save temporarily
-    # --------------------------------------------------------
-
-    with open(
-        temp_path,
-        "wb"
-    ) as output:
-
-        output.write(
-            image_bytes
-        )
-
-    # --------------------------------------------------------
-    # AI generation
-    # --------------------------------------------------------
-
+    temp_path = None
     try:
+        with tempfile.NamedTemporaryFile(prefix="hastkatha-ai-", suffix=extension, delete=False) as temp:
+            temp.write(image_bytes)
+            temp_path = Path(temp.name)
 
-        listing = generate_product_listing(
-            str(temp_path)
-        )
-
-        return {
-            "success": True,
-            "data": listing,
-        }
-
-    except Exception as e:
-
-        raise HTTPException(
-            status_code=500,
-            detail=str(e),
-        )
-
+        listing = generate_product_listing(str(temp_path))
+        return {"success": True, "data": listing}
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"AI listing generation failed: {str(exc)}") from exc
     finally:
-
-        # Delete temporary file
-        if temp_path.exists():
-            temp_path.unlink()
+        if temp_path and temp_path.exists():
+            temp_path.unlink(missing_ok=True)
