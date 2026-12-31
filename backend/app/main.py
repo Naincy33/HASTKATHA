@@ -50,6 +50,19 @@ def ensure_marketplace_columns() -> None:
         "orders": {
             "is_demo": "BOOLEAN NOT NULL DEFAULT FALSE",
         },
+        "artisans": {
+            "phone": "VARCHAR(20)",
+            "craft_specialization": "VARCHAR(150)",
+            "portfolio_url": "VARCHAR(1000)",
+            "rejection_reason": "TEXT",
+            "submitted_at": "TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()",
+            "reviewed_at": "TIMESTAMP WITH TIME ZONE",
+            "reviewed_by": "INTEGER REFERENCES users(id)",
+        },
+        "order_items": {
+            "seller_status": "VARCHAR(40) NOT NULL DEFAULT 'awaiting_acceptance'",
+            "seller_updated_at": "TIMESTAMP WITH TIME ZONE",
+        },
     }
 
     inspector = inspect(engine)
