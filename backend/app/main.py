@@ -14,7 +14,7 @@ from app.services.seed_crafts import seed_crafts
 from app.services.seed_demo_marketplace import seed_demo_marketplace
 
 # Import models so SQLAlchemy knows about all tables, including checkout records.
-from app.models import User, Artisan, Craft, Product, ProductImage, Order, OrderItem
+from app.models import User, Artisan, Craft, Product, ProductImage, Order, OrderItem, UploadedAsset
 
 from app.routers import auth
 from app.routers import artisan
