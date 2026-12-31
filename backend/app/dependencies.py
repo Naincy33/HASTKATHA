@@ -28,11 +28,14 @@ def get_current_user(
             algorithms=[settings.JWT_ALGORITHM],
         )
         user_id = int(payload.get("sub"))
+        token_version = int(payload.get("ver", 0))
     except (JWTError, TypeError, ValueError):
         raise credentials_exception
 
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
+        raise credentials_exception
+    if token_version != (user.token_version or 0):
         raise credentials_exception
     if not user.is_active:
         raise HTTPException(status_code=403, detail="User account is inactive")
