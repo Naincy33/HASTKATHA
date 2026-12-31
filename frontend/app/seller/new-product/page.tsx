@@ -1,581 +1,281 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
-  ImagePlus,
-  Sparkles,
-  X,
-  CheckCircle2,
-  Loader2,
+  ArrowLeft, ImagePlus, Sparkles, X, CheckCircle2, Loader2,
+  PackagePlus, IndianRupee, Boxes,
 } from "lucide-react";
-import { useState } from "react";
-import { api } from "@/lib/api";
+import { API_URL, api, type AIListing, type Craft } from "@/lib/api";
+
+const fieldStyle: React.CSSProperties = {
+  width: "100%",
+  border: "1px solid #d8d2c4",
+  borderRadius: 12,
+  background: "#fff",
+  padding: "12px 14px",
+  color: "#24231f",
+};
 
 export default function NewProductPage() {
+  const router = useRouter();
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
-
-  const [uploading, setUploading] = useState(false);
-
-  const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
-
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
+  const [aiListing, setAiListing] = useState<AIListing | null>(null);
+  const [crafts, setCrafts] = useState<Craft[]>([]);
+  const [craftId, setCraftId] = useState("");
+  const [price, setPrice] = useState("");
+  const [stock, setStock] = useState("1");
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [draftProductId, setDraftProductId] = useState<number | null>(null);
+  const [imageAttached, setImageAttached] = useState(false);
 
-  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!localStorage.getItem("hastkatha_token")) {
+      router.replace("/login?next=/seller/new-product");
+      return;
+    }
+    api.getMe().then((user) => {
+      if (user.role !== "artisan") router.replace("/seller/apply");
+    }).catch(() => router.replace("/login?next=/seller/new-product"));
+    api.getCrafts({ limit: 100 }).then((items) => setCrafts(items)).catch((err) => {
+      setError(err instanceof Error ? err.message : "Could not load the craft catalogue.");
+    });
+  }, [router]);
 
-  const [aiListing, setAiListing] = useState<{
-    product_name: string;
-    description: string;
-    material: string;
-    product_type: string;
-    craft_name: string;
-    region: string | null;
-    state: string | null;
-    ocr_text: string | null;
-    tags: string[];
-    visual_features: string[];
-    confidence: string;
-  } | null>(null);
-
-  // ============================================================
-  // IMAGE SELECT
-  // ============================================================
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   function handleImageChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-
-    if (!file) {
+    if (!file) return;
+    setError("");
+    setNotice("");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError("Please choose a JPG, PNG or WEBP image.");
       return;
     }
-
-    setError(null);
-    setUploadedImageUrl(null);
-
-    // Image validation
-    if (!file.type.startsWith("image/")) {
-      setError("Please select an image file.");
-      return;
-    }
-
-    // 10 MB limit
     if (file.size > 10 * 1024 * 1024) {
       setError("Image must be smaller than 10 MB.");
       return;
     }
-
-    // Remove previous preview URL
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl);
+    if (draftProductId) {
+      setError("A product draft has already been created. Finish publishing it before changing the photo.");
+      return;
     }
-
     setSelectedImage(file);
-
-    const url = URL.createObjectURL(file);
-
-    setPreviewUrl(url);
-  }
-
-  // ============================================================
-  // REMOVE IMAGE
-  // ============================================================
-
-  function removeImage() {
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl);
-    }
-
-    setSelectedImage(null);
-    setPreviewUrl(null);
     setUploadedImageUrl(null);
-    setError(null);
+    setAiListing(null);
+    setCraftId("");
+    setPreviewUrl(URL.createObjectURL(file));
   }
 
-  // ============================================================
-  // UPLOAD IMAGE
-  // ============================================================
+  function updateListing<K extends keyof AIListing>(key: K, value: AIListing[K]) {
+    setAiListing((current) => current ? { ...current, [key]: value } : current);
+  }
+
   async function handleGenerateListing() {
     if (!selectedImage) {
-      setError("Please choose a product image first.");
+      setError("Choose a product photo first.");
+      return;
+    }
+    setWorking(true);
+    setError("");
+    setNotice("");
+    try {
+      let imageUrl = uploadedImageUrl;
+      if (!imageUrl) {
+        const upload = await api.uploadProductImage(selectedImage);
+        imageUrl = upload.image_url;
+        setUploadedImageUrl(imageUrl);
+      }
+      const generated = await api.generateProductListing(selectedImage);
+      setAiListing(generated.data);
+      const matchingCraft = crafts.find((craft) =>
+        craft.name.toLowerCase() === generated.data.craft_name.toLowerCase()
+        || craft.name.toLowerCase().includes(generated.data.craft_name.toLowerCase())
+        || generated.data.craft_name.toLowerCase().includes(craft.name.toLowerCase())
+      );
+      if (matchingCraft) setCraftId(String(matchingCraft.id));
+      setNotice("Your photo is saved and the AI draft is ready. Review every field before publishing.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not generate the listing.");
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  async function handlePublish() {
+    if (!aiListing || !uploadedImageUrl) {
+      setError("Upload a photo and generate its AI listing before publishing.");
+      return;
+    }
+    const sellingPrice = Number(price);
+    const availableStock = Number(stock);
+    if (!craftId) {
+      setError("Choose the correct craft from the catalogue. AI suggestions are not treated as verified origin.");
+      return;
+    }
+    if (!Number.isFinite(sellingPrice) || sellingPrice <= 0) {
+      setError("Enter a selling price greater than ₹0.");
+      return;
+    }
+    if (!Number.isInteger(availableStock) || availableStock < 1) {
+      setError("Enter at least one available item in stock.");
       return;
     }
 
+    setWorking(true);
+    setError("");
+    setNotice("");
     try {
-      setUploading(true);
-      setError(null);
+      let productId = draftProductId;
+      if (!productId) {
+        const product = await api.createProduct({
+          craft_id: Number(craftId),
+          name: aiListing.product_name.trim(),
+          description: aiListing.description.trim(),
+          price: sellingPrice,
+          stock: availableStock,
+          material: aiListing.material?.trim() || undefined,
+        });
+        productId = product.id;
+        setDraftProductId(productId);
+      }
 
-      // Step 1: Upload image
-      const uploadResult = await api.uploadProductImage(selectedImage);
+      if (!imageAttached) {
+        await api.createProductImage({
+          product_id: productId,
+          image_url: uploadedImageUrl,
+          is_primary: true,
+        });
+        setImageAttached(true);
+      }
 
-      setUploadedImageUrl(uploadResult.image_url);
+      await api.updateProductInventory(productId, {
+        price: sellingPrice,
+        stock: availableStock,
+        is_active: true,
+      });
 
-      // Step 2: AI analysis
-      const aiResult = await api.generateProductListing(selectedImage);
-
-      console.log("AI listing:", aiResult);
-
-      // Step 3: Store AI result in state
-      setAiListing(aiResult.data);
+      setNotice("Your product is now live in the HASTKATHA marketplace.");
+      router.push("/seller");
+      router.refresh();
     } catch (err) {
-      console.error("Listing generation failed:", err);
-
-      setError(
-        err instanceof Error ? err.message : "AI listing generation failed.",
-      );
+      setError(err instanceof Error ? err.message : "The listing could not be published.");
     } finally {
-      setUploading(false);
+      setWorking(false);
     }
   }
-  // ============================================================
-  // RENDER
-  // ============================================================
+
+  const uploadedPreview = uploadedImageUrl
+    ? uploadedImageUrl.startsWith("http")
+      ? uploadedImageUrl
+      : API_URL.replace(/\/$/, "") + uploadedImageUrl
+    : null;
 
   return (
     <main className="seller-page">
       <div className="container">
-        {/* =====================================================
-            BACK
-        ===================================================== */}
-
-        <Link href="/seller" className="back-link">
-          <ArrowLeft size={16} />
-          Back to dashboard
-        </Link>
-
-        {/* =====================================================
-            HEADER
-        ===================================================== */}
-
+        <Link href="/seller" className="back-link"><ArrowLeft size={16} /> Back to dashboard</Link>
         <section className="new-product-header">
-          <div className="section-kicker">NEW LISTING</div>
-
-          <h1>
-            Turn your craft
-            <br />
-            <i>into a story.</i>
-          </h1>
-
-          <p>
-            Start with a photograph. HASTKATHA will help transform it into a
-            complete product listing.
-          </p>
+          <div className="section-kicker">NEW LISTING · ARTISAN STUDIO</div>
+          <h1>Start with a photo.<br /><i>Share your craft.</i></h1>
+          <p>Upload one clear photograph. HASTKATHA drafts the listing, and you stay in control of the story, craft, price and stock.</p>
         </section>
 
-        {/* =====================================================
-            UPLOAD CARD
-        ===================================================== */}
-
         <section className="ai-upload-card">
-          <div className="upload-icon">
-            <ImagePlus size={32} />
-          </div>
+          <div className="upload-icon"><ImagePlus size={32} /></div>
+          <h2>1. Upload your product photo</h2>
+          <p>JPG, PNG or WEBP · Maximum 10 MB</p>
+          {error && <div role="alert" style={{ marginTop: 18, padding: 14, borderRadius: 12, background: "#fff0ed", color: "#a83b27" }}>{error}</div>}
+          {notice && <div role="status" style={{ marginTop: 18, padding: 14, borderRadius: 12, background: "#eef4e9", color: "#31543c" }}>{notice}</div>}
 
-          <h2>Upload your craft</h2>
-
-          <p>Upload a clear photograph of your handmade product.</p>
-
-          {/* =================================================
-              ERROR
-          ================================================= */}
-
-          {error && (
-            <div
-              style={{
-                marginTop: 20,
-                padding: "12px 16px",
-                borderRadius: 12,
-                background: "#fff0ed",
-                color: "#b7472a",
-                fontSize: 14,
-              }}
-            >
-              {error}
-            </div>
-          )}
-
-          {/* =================================================
-              NO IMAGE
-          ================================================= */}
-
-          {!previewUrl && (
+          {!previewUrl ? (
             <label className="upload-box">
               <ImagePlus size={25} />
-
               <strong>Choose product image</strong>
-
-              <span>JPG, PNG or WEBP · Max 10 MB</span>
-
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={handleImageChange}
-                hidden
-              />
+              <span>Use a well-lit photo of the handmade item.</span>
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleImageChange} hidden />
             </label>
-          )}
-
-          {/* =================================================
-              IMAGE PREVIEW
-          ================================================= */}
-
-          {previewUrl && (
-            <div className="image-preview-wrapper">
-              <div className="image-preview">
-                <img src={previewUrl} alt="Selected product" />
-
-                {!uploading && (
-                  <button
-                    type="button"
-                    className="remove-image"
-                    onClick={removeImage}
-                    aria-label="Remove image"
-                  >
-                    <X size={18} />
-                  </button>
-                )}
+          ) : (
+            <div style={{ maxWidth: 460, margin: "24px auto 0" }}>
+              <div className="image-preview" style={{ position: "relative" }}>
+                <img src={previewUrl} alt="Selected handmade product" style={{ width: "100%", maxHeight: 360, objectFit: "contain", borderRadius: 14 }} />
+                {!working && !draftProductId && <button type="button" onClick={() => { setSelectedImage(null); setPreviewUrl(null); setUploadedImageUrl(null); setAiListing(null); }} aria-label="Remove selected image" className="remove-image"><X size={18} /></button>}
               </div>
-
-              <div className="selected-file">
-                <div>
-                  <strong>{selectedImage?.name}</strong>
-
-                  <span>
-                    {selectedImage
-                      ? (selectedImage.size / 1024 / 1024).toFixed(2)
-                      : "0"}{" "}
-                    MB
-                  </span>
-                </div>
-
-                {!uploading && (
-                  <label className="change-image">
-                    Change image
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      onChange={handleImageChange}
-                      hidden
-                    />
-                  </label>
-                )}
-              </div>
+              <p style={{ marginTop: 10, fontSize: 13, opacity: 0.7 }}>{selectedImage?.name} · {((selectedImage?.size || 0) / 1024 / 1024).toFixed(2)} MB</p>
             </div>
           )}
 
-          {/* =================================================
-              GENERATE / UPLOAD BUTTON
-          ================================================= */}
-
           {selectedImage && (
-            <button
-              type="button"
-              className="generate-listing-btn"
-              onClick={handleGenerateListing}
-              disabled={uploading}
-            >
-              {uploading ? (
-                <>
-                  <Loader2 size={18} className="animate-spin" />
-                  Uploading image...
-                </>
-              ) : uploadedImageUrl ? (
-                <>
-                  <CheckCircle2 size={18} />
-                  Image uploaded ✓
-                </>
-              ) : (
-                <>
-                  <Sparkles size={18} />
-                  Generate listing with AI
-                </>
-              )}
+            <button type="button" className="generate-listing-btn" onClick={handleGenerateListing} disabled={working || Boolean(draftProductId)}>
+              {working ? <><Loader2 size={18} className="animate-spin" /> Preparing your listing…</> : <><Sparkles size={18} /> {aiListing ? "Regenerate AI draft" : "Upload photo & generate AI draft"}</>}
             </button>
           )}
 
-          {/* =================================================
-              UPLOAD SUCCESS
-          ================================================= */}
-
-          {uploadedImageUrl && (
-            <div
-              style={{
-                marginTop: 24,
-                padding: 20,
-                borderRadius: 16,
-                background: "#eef4e9",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  marginBottom: 14,
-                  fontWeight: 600,
-                }}
-              >
-                <CheckCircle2 size={18} />
-                Product image uploaded successfully
-              </div>
-
-              <img
-                src={
-                  uploadedImageUrl.startsWith("http")
-                    ? uploadedImageUrl
-                    : `${process.env.NEXT_PUBLIC_API_URL}${uploadedImageUrl}`
-                }
-                alt="Uploaded product"
-                style={{
-                  width: "100%",
-                  maxWidth: 320,
-                  height: 260,
-                  objectFit: "cover",
-                  borderRadius: 14,
-                }}
-              />
-
-              <p
-                style={{
-                  marginTop: 12,
-                  fontSize: 14,
-                  opacity: 0.7,
-                }}
-              >
-                Your image is now stored and ready for AI listing generation.
-              </p>
-            </div>
-          )}
-
-          {/* =================================================
-              NO IMAGE MESSAGE
-          ================================================= */}
-
-          {!selectedImage && (
-            <div className="ai-coming">
-              <Sparkles size={18} />
-              Upload an image to continue
-            </div>
-          )}
-
-          {/* =================================================
-              NEXT STEP MESSAGE
-          ================================================= */}
-
-          {uploadedImageUrl && (
-            <div
-              className="ai-coming"
-              style={{
-                marginTop: 16,
-              }}
-            >
-              <Sparkles size={18} />
-              AI product description generation comes next
-            </div>
-          )}
-
-          {aiListing && (
-            <div className="mt-8 rounded-3xl border border-[#d8d2c4] bg-[#f8f5ed] p-6">
-              <div className="mb-6">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="h-5 w-5" />
-                  <h2 className="text-xl font-semibold">
-                    AI Generated Listing
-                  </h2>
-                </div>
-
-                <p className="mt-1 text-sm text-gray-600">
-                  Review and edit the AI-generated details before publishing.
-                </p>
-              </div>
-
-              {/* Product Name */}
-              <div className="mb-5">
-                <label className="mb-2 block text-sm font-medium">
-                  Product Name
-                </label>
-
-                <input
-                  value={aiListing.product_name}
-                  onChange={(e) =>
-                    setAiListing({
-                      ...aiListing,
-                      product_name: e.target.value,
-                    })
-                  }
-                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 outline-none"
-                />
-              </div>
-
-              {/* Description */}
-              <div className="mb-5">
-                <label className="mb-2 block text-sm font-medium">
-                  Description
-                </label>
-
-                <textarea
-                  value={aiListing.description}
-                  onChange={(e) =>
-                    setAiListing({
-                      ...aiListing,
-                      description: e.target.value,
-                    })
-                  }
-                  rows={6}
-                  className="w-full resize-none rounded-xl border border-gray-300 bg-white px-4 py-3 outline-none"
-                />
-              </div>
-
-              {/* Material + Product Type */}
-              <div className="grid gap-5 md:grid-cols-2">
-                <div>
-                  <label className="mb-2 block text-sm font-medium">
-                    Material
-                  </label>
-
-                  <input
-                    value={aiListing.material}
-                    onChange={(e) =>
-                      setAiListing({
-                        ...aiListing,
-                        material: e.target.value,
-                      })
-                    }
-                    className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-medium">
-                    Product Type
-                  </label>
-
-                  <input
-                    value={aiListing.product_type}
-                    onChange={(e) =>
-                      setAiListing({
-                        ...aiListing,
-                        product_type: e.target.value,
-                      })
-                    }
-                    className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3"
-                  />
-                </div>
-              </div>
-
-              {/* Craft */}
-              <div className="mt-5">
-                <label className="mb-2 block text-sm font-medium">Craft</label>
-
-                <input
-                  value={aiListing.craft_name}
-                  onChange={(e) =>
-                    setAiListing({
-                      ...aiListing,
-                      craft_name: e.target.value,
-                    })
-                  }
-                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3"
-                />
-              </div>
-
-              {/* State + Region */}
-              <div className="mt-5 grid gap-5 md:grid-cols-2">
-                <div>
-                  <label className="mb-2 block text-sm font-medium">
-                    State
-                  </label>
-
-                  <input
-                    value={aiListing.state || ""}
-                    onChange={(e) =>
-                      setAiListing({
-                        ...aiListing,
-                        state: e.target.value,
-                      })
-                    }
-                    placeholder="Not identified"
-                    className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-medium">
-                    Region
-                  </label>
-
-                  <input
-                    value={aiListing.region || ""}
-                    onChange={(e) =>
-                      setAiListing({
-                        ...aiListing,
-                        region: e.target.value,
-                      })
-                    }
-                    placeholder="Not identified"
-                    className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3"
-                  />
-                </div>
-              </div>
-
-              {/* Tags */}
-              <div className="mt-5">
-                <label className="mb-2 block text-sm font-medium">Tags</label>
-
-                <div className="flex flex-wrap gap-2">
-                  {aiListing.tags.map((tag, index) => (
-                    <span
-                      key={index}
-                      className="rounded-full bg-[#e5dfd1] px-3 py-1 text-sm"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Confidence */}
-              <div className="mt-6 rounded-xl bg-white p-4">
-                <p className="text-sm text-gray-600">AI Confidence</p>
-
-                <p className="mt-1 font-semibold capitalize">
-                  {aiListing.confidence}
-                </p>
-              </div>
-
-              {/* Price + Stock */}
-              <div className="mt-6 grid gap-5 md:grid-cols-2">
-                <div>
-                  <label className="mb-2 block text-sm font-medium">
-                    Your Selling Price (₹)
-                  </label>
-
-                  <input
-                    type="number"
-                    placeholder="Enter your price"
-                    className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-medium">
-                    Stock
-                  </label>
-
-                  <input
-                    type="number"
-                    min="1"
-                    defaultValue="1"
-                    className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3"
-                  />
-                </div>
-              </div>
-
-              {/* Publish */}
-              <button className="mt-8 w-full rounded-xl bg-[#24231f] px-6 py-4 font-medium text-white transition hover:opacity-90">
-                Publish Product
-              </button>
-            </div>
-          )}
+          {uploadedPreview && <div style={{ marginTop: 20, fontSize: 13, color: "#426449" }}><CheckCircle2 size={16} style={{ display: "inline", verticalAlign: "middle", marginRight: 6 }} /> Photo saved to {uploadedImageUrl?.startsWith("http") ? "Cloudinary" : "HASTKATHA local storage"}.</div>}
         </section>
+
+        {aiListing && (
+          <section style={{ marginTop: 28, border: "1px solid #d8d2c4", borderRadius: 24, background: "#f8f5ed", padding: "clamp(18px, 4vw, 32px)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 22 }}>
+              <Sparkles size={22} />
+              <div><div className="section-kicker">AI-ASSISTED DRAFT</div><h2 style={{ fontSize: 24, fontWeight: 650 }}>2. Review and edit your listing</h2></div>
+            </div>
+            <p style={{ fontSize: 14, color: "#625f56", marginBottom: 22 }}>AI can make mistakes. Confirm the details yourself; the suggested location or craft is not proof of origin or GI status.</p>
+
+            <div style={{ display: "grid", gap: 18 }}>
+              <label style={{ display: "grid", gap: 7, fontWeight: 600 }}>Product name
+                <input style={fieldStyle} value={aiListing.product_name} onChange={(e) => updateListing("product_name", e.target.value)} maxLength={200} />
+              </label>
+              <label style={{ display: "grid", gap: 7, fontWeight: 600 }}>Description
+                <textarea style={{ ...fieldStyle, minHeight: 130 }} value={aiListing.description} onChange={(e) => updateListing("description", e.target.value)} maxLength={5000} />
+              </label>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 16 }}>
+                <label style={{ display: "grid", gap: 7, fontWeight: 600 }}>Material
+                  <input style={fieldStyle} value={aiListing.material || ""} onChange={(e) => updateListing("material", e.target.value)} maxLength={150} />
+                </label>
+                <label style={{ display: "grid", gap: 7, fontWeight: 600 }}>Product type
+                  <input style={fieldStyle} value={aiListing.product_type || ""} onChange={(e) => updateListing("product_type", e.target.value)} />
+                </label>
+              </div>
+              <label style={{ display: "grid", gap: 7, fontWeight: 600 }}>Craft catalogue match
+                <select style={fieldStyle} value={craftId} onChange={(e) => setCraftId(e.target.value)}>
+                  <option value="">Choose the correct craft</option>
+                  {crafts.map((craft) => <option key={craft.id} value={craft.id}>{craft.name}{craft.state ? " · " + craft.state : ""}</option>)}
+                </select>
+              </label>
+              <p style={{ fontSize: 13, color: "#6f6a60" }}>AI suggested: {aiListing.craft_name || "Not identified"}{aiListing.state ? " · " + aiListing.state : ""}. Select the actual catalogue entry only when it matches your product.</p>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 16 }}>
+                <label style={{ display: "grid", gap: 7, fontWeight: 600 }}><span style={{ display: "flex", gap: 7, alignItems: "center" }}><IndianRupee size={16} /> Your selling price</span>
+                  <input style={fieldStyle} type="number" min="1" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g. 1200" />
+                </label>
+                <label style={{ display: "grid", gap: 7, fontWeight: 600 }}><span style={{ display: "flex", gap: 7, alignItems: "center" }}><Boxes size={16} /> Available stock</span>
+                  <input style={fieldStyle} type="number" min="1" step="1" value={stock} onChange={(e) => setStock(e.target.value)} />
+                </label>
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {(aiListing.tags || []).map((tag, index) => <span key={index} style={{ borderRadius: 999, padding: "5px 11px", background: "#e5dfd1", fontSize: 12 }}>{tag}</span>)}
+              </div>
+              <div style={{ background: "#fff", padding: 14, borderRadius: 12, fontSize: 13 }}>
+                AI confidence: <strong style={{ textTransform: "capitalize" }}>{aiListing.confidence || "unknown"}</strong>. Tags and visual features are suggestions and are not published as verified claims.
+              </div>
+            </div>
+
+            <button type="button" onClick={handlePublish} disabled={working || !uploadedImageUrl || !aiListing.product_name.trim()} className="generate-listing-btn" style={{ width: "100%", marginTop: 24 }}>
+              {working ? <><Loader2 size={18} className="animate-spin" /> Publishing your listing…</> : <><PackagePlus size={18} /> 3. Publish product to marketplace</>}
+            </button>
+            <p style={{ marginTop: 12, fontSize: 13, color: "#706b61" }}>Your product stays hidden until all details, price, stock and photo are saved and you publish it.</p>
+          </section>
+        )}
       </div>
     </main>
   );
