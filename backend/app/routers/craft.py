@@ -5,7 +5,7 @@ from app.models.product import Product
 from app.models.artisan import Artisan
 
 from app.database import get_db
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, require_admin
 from app.models.craft import Craft
 from app.models.user import User
 from app.schemas.craft import CraftCreate, CraftResponse
